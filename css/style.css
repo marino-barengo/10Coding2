@@ -1,9 +1,79 @@
-.menu{
-    font-size: 16px;
-    font-family: Arial, Helvetica, sans-serif;
+.topbar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 32vw;
+    padding: 12px 16px;
+    font: 16px Helvetica, sans-serif;
 }
 
-.playbutton{
+.name,
+.playbutton {
+    margin: 0;
     font-size: 16px;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: Helvetica, sans-serif;
+}
+
+.gallery {
+    position: relative;
+    width: min(760px, 90vw);
+    height: min(470px, 70vh);
+    margin: 50px auto;
+}
+
+.tile {
+    position: absolute;
+    width: 20%;
+    aspect-ratio: 3 / 4;
+    opacity: 0.82;
+}
+
+.tile-1 { left: 0%;  top: 0%;  background: #e85c4a; }
+.tile-2 { left: 15%; top: 10%; background: #e6b84b; }
+.tile-3 { left: 30%; top: 20%; background: #5b8f75; }
+.tile-4 { left: 45%; top: 30%; background: #5274ae; }
+.tile-5 { left: 60%; top: 40%; background: #a55b91; }
+.tile-6 { left: 75%; top: 50%; background: #da46b3; }
+.tile-7 { left: 90%; top: 60%; background: #b22c54; }
+
+.tile,
+.name,
+.playbutton {
+    /* Deine bestehenden Regeln bleiben hier */
+    transform-origin: center;
+}
+
+.tile:hover,
+.name:hover,
+.playbutton:hover {
+    animation: shake 0.35s ease-in-out;
+    animation: shake 0.35s ease-in-out infinite;
+}
+
+.gallery:hover .tile {
+    z-index: 1;
+}
+
+.gallery .tile:hover {
+    z-index: 2;
+}
+
+
+@keyframes shake {
+    0%, 100% { transform: rotate(0); }
+    25%      { transform: rotate(-3deg); }
+    50%      { transform: rotate(3deg); }
+    75%      { transform: rotate(-2deg); }
+}
+
+
+@media (max-width: 600px) {
+    .gallery {
+        width: 94vw;
+        height: 65vh;
+        margin-top: 35px;
+    }
+
+    .tile { width: 30%; }
 }
