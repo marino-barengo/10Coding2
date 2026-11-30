@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>cxymwo</title>
+  <link> </link>
+  <style>
+    /* The page never scrolls - we only listen to the mouse wheel.
+       The pink grid is drawn with two repeating lines (one across, one down). */
+    body {
+      --cell: 30px; /* JavaScript updates this to fit the screen */
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #fff;
+      background-image:
+        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
+      background-size: var(--cell) var(--cell);
+    }
+
+    /* Every box starts at the top-left corner; JavaScript moves it into place */
+    .box {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* Scrollbar on the right: drag the handle (or click the track) to move
+       through the frames at any speed - it has no speed limit. */
+    .scrollbar {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 14px;
+      height: 100vh;
+      background: #f1e8de;
+      cursor: pointer;
+      z-index: 1000;
+    }
+    .scrollbar .thumb {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 60px;
+      background: #c9b8a6;
+    }
+  </style>
+</head>
+<body>
+  <div class="scrollbar"><div class="thumb"></div></div>
+  <script>
+    const GRID_COLUMNS = 30; // the screen is 30 grid cells wide
+    let CELL = innerWidth / GRID_COLUMNS;
+
+    const GLIDE = 0.06; // how smoothly the whole snake follows your scroll (lower = smoother)
+    const TRAIL = 0.1; // how much the back of the snake lags behind (0 = none)
+    const CURL = 0.045;  // how much a moving box bends upward, like a rope
+    const FAST = -2;      // above this speed the boxes stop following the rope shape
+    const SHORTCUT = 2.95; // how strongly they cut straight across / pile up when scrolling really fast (0 = off)
+    const EXIT = 0.95;   // how fast a box leaving the snake flies off-screen (higher = fewer gaps)
+
+    // MOUSEPAD / WHEEL LIMITS (the scrollbar ignores these and can go any speed)
+    const WHEEL = 0.020;     // how far one scroll moves the gallery (lower = slower)
+    const WHEEL_LIMIT = 1.5;   // top speed: how many frames the wheel may run ahead (lower = slower)
+
+    // SCROLLBAR LIMITS (a fast drag otherwise freezes boxes / skips frames)
+    const MAX_STEP = 0.5;    // top speed of the gallery: frames per screen refresh (lower = fewer skipped frames)
+    const LOOSE_MIN = 0.2;   // boxes never slow down below this share of their normal speed (higher = fewer frozen/hidden boxes)
+    // 1. THE PATH: every spot a box can sit in, measured in grid cells.
+    //    It snakes in columns: column 1 goes bottom -> top, column 2 top -> bottom,
+    //    and so on (up, down, up ...), then the big preview, then off the right edge.
+    const PER_COL = 8; // boxes per column (rows 1, 3, 5 ... 15)
+    const spots = [];
+    spots.push({ col: -3, row: 1 + (PER_COL - 1) * 2, w: 1, h: 1 }); // start: hidden left of the screen, at the bottom
+    const COLUMNS = 5; // how many columns of squares
+
+    for (let column = 0; column < COLUMNS; column++) {
+      for (let c = 0; c < PER_COL; c++) {
+        const row = column % 2 === 0 ? PER_COL - 1 - c : c; // snake direction: up, down, up
+        spots.push({ col: 3 + column * 2, row: 1 + row * 2, w: 1, h: 1 });
+      }
+    }
+
+    spots.push({ col: 19, row: 5, w: 9, h: 12 });  // the big preview
+    spots.push({ col: 32, row: 10, w: 18, h: 24 });  // end: off the right edge, small again
+
+    const COUNT = spots.length; // one box per spot
+    const TOTAL = 100;          // how many frames the gallery has in total
+
+    // 2. Create the colored boxes (these replace the photos).
+    //    There are only COUNT boxes; they get reused for all TOTAL frames.
+    const boxes = [];
+    for (let i = 0; i < COUNT; i++) {
+      const el = document.createElement('div');
+      el.className = 'box';
+      document.body.appendChild(el);
+      boxes.push({ el, x: 0, y: 0, w: 0, h: 0, lap: null, frame: null });
+    }
+
+    // Which frame (0 to TOTAL-1) box i shows on a given lap
+    function frameOf(i, lap) {
+      return lap * COUNT - i + COUNT - 1;
+    }
+
+    // 3. SMOOTH SCROLLING: the wheel moves "target"; "current" glides after it.
+    //    Each wheel event is capped, so even a hard flick stays in order.
+    //    When you stop, target is rounded so every box lands in a grid cell.
+    //    The scroll is limited: at the start frame 0 sits in the big preview,
+    //    at the end the last frame does - from there you can only scroll back.
+    const MIN = -1;
+    const MAX = TOTAL - 2;
+    const limit = (v) => Math.max(MIN, Math.min(MAX, v));
+    let target = MIN;
+    let current = MIN;
+    let stopTimer;
+    addEventListener('wheel', (e) => {
+      const move = e.deltaY * WHEEL;
+      // Speed limit: the wheel can never get more than WHEEL_LIMIT frames
+      // ahead of where the gallery is, so even a hard swipe stays slow.
+      const next = target + move;
+      target = limit(Math.max(current - WHEEL_LIMIT, Math.min(current + WHEEL_LIMIT, next)));
+      clearTimeout(stopTimer);
+      stopTimer = setTimeout(() => (target = limit(Math.round(target))), 200);
+    });
+
+    // SCROLLBAR: dragging the handle (or clicking the track) sets "target"
+    // directly - no speed limit, so a fast drag makes the boxes pile up.
+    const bar = document.querySelector('.scrollbar');
+    const thumb = bar.querySelector('.thumb');
+    let dragging = false;
+    function dragTo(e) {
+      const room = bar.clientHeight - thumb.offsetHeight;
+      const y = e.clientY - thumb.offsetHeight / 2;
+      const amount = Math.max(0, Math.min(1, y / room)); // 0 = top, 1 = bottom
+      target = mix(MIN, MAX, amount);
+    }
+    bar.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      bar.setPointerCapture(e.pointerId);
+      dragTo(e);
+    });
+    bar.addEventListener('pointermove', (e) => dragging && dragTo(e));
+    bar.addEventListener('pointerup', () => {
+      dragging = false;
+      target = limit(Math.round(target)); // land on the grid
+    });
+
+    // Blend between a and b (t = 0 gives a, t = 1 gives b)
+    function mix(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    // Turn a point between spot a and spot b (in grid cells) into pixels
+    function toPixels(a, b, t) {
+      return {
+        x: mix(a.col, b.col, t) * CELL,
+        y: mix(a.row, b.row, t) * CELL,
+        w: mix(a.w, b.w, t) * CELL,
+        h: mix(a.h, b.h, t) * CELL,
+      };
+    }
+
+    // 4. EVERY FRAME: each box glides along the path
+    function animate() {
+      // Glide towards target, but never faster than MAX_STEP per screen refresh
+      const step = (target - current) * GLIDE;
+      current += Math.max(-MAX_STEP, Math.min(MAX_STEP, step));
+
+      // How fast are we scrolling? (how far "current" still has to go)
+      // Only above FAST does "loose" drop below 1: the boxes then react slower,
+      // so they cut straight towards their goal and pile on top of each other
+      // instead of following the rope.
+      const speed = Math.abs(target - current);
+      const loose = Math.max(LOOSE_MIN, 1 / (1 + Math.max(0, speed - FAST) * SHORTCUT));
+
+      // Scrollbar handle follows where you are
+      const amount = (current - MIN) / (MAX - MIN);
+      thumb.style.top = amount * (bar.clientHeight - thumb.offsetHeight) + 'px';
+
+      boxes.forEach((box, i) => {
+        const p = i + current;
+        const lap = Math.floor(p / COUNT); // how many times it went round
+        const pos = p - lap * COUNT;       // place on the path (0 to COUNT)
+        const from = Math.floor(pos);
+        const t = pos - from;
+        // From the last spot (off the right) never travel back across the screen
+        const next = from === COUNT - 1 ? spots[from] : spots[from + 1];
+        let goal = toPixels(spots[from], next, t);
+
+        // First frame: put the box straight in place
+        if (box.lap === null) {
+          Object.assign(box, goal);
+          box.lap = lap;
+        }
+
+        // Went round the loop? First let it finish leaving the screen
+        // (off the right edge, or off the left when scrolling back),
+        // and only then jump it to the other end - out of sight.
+        //    As soon as it is out of sight it jumps - no need to reach the exact spot.
+        let leaving = false;
+        if (lap !== box.lap) {
+          const edgeSpot = lap > box.lap ? spots[COUNT - 1] : spots[0];
+          const edge = toPixels(edgeSpot, edgeSpot, 0);
+          const outOfSight = box.x > innerWidth || box.x + box.w < 0;
+          if (outOfSight || Math.hypot(edge.x - box.x, edge.y - box.y) < CELL) {
+            Object.assign(box, goal);
+            box.lap = lap;
+          } else {
+            goal = edge;
+            leaving = true;
+          }
+        }
+
+        // Which frame is this box showing? Before frame 0 or after the
+        // last frame there is nothing, so the box is hidden.
+        const frame = frameOf(i, box.lap);
+        if (frame !== box.frame) {
+          box.frame = frame;
+          const exists = frame >= 0 && frame < TOTAL;
+          box.el.style.visibility = exists ? 'visible' : 'hidden';
+          box.el.style.background = `hsl(${(frame * 360) / TOTAL}, 60%, 60%)`;
+        }
+
+        // SMOOTH TRAIL: the front of the snake follows closely, and each box
+        // further back lags a tiny bit more - an even gradient, no randomness.
+        // Scroll faster and the trail stretches into a longer, smooth curve.
+        const back = 1 - pos / COUNT; // 0 at the front (big box), 1 at the start
+        // Leaving boxes always hurry off-screen, so their spot is free quickly,
+        // and boxes that are still off-screen (just re-entered from the left)
+        // hurry back in, so no spot in the snake stays empty.
+        const offScreen = box.x > innerWidth || box.x + box.w < 0;
+        const follow = leaving || offScreen ? EXIT : 0.15 * (1 - TRAIL * back) * loose;
+        box.x = mix(box.x, goal.x, follow);
+        box.y = mix(box.y, goal.y, follow);
+        box.w = mix(box.w, goal.w, follow);
+        box.h = mix(box.h, goal.h, follow);
+
+        // ROPE CURL: while a box travels it bends upward a little;
+        // when it arrives the bend is 0 and it sits exactly in the grid
+        const distance = Math.hypot(goal.x - box.x, goal.y - box.y);
+
+        box.el.style.width = box.w + 'px';
+        box.el.style.height = box.h + 'px';
+        box.el.style.transform = `translate(${box.x}px, ${box.y - distance * CURL * loose}px)`;
+      });
+
+      requestAnimationFrame(animate);
+    }
+
+    // Keep the grid the same number of cells wide when the window resizes
+    function resize() {
+      CELL = innerWidth / GRID_COLUMNS;
+      document.body.style.setProperty('--cell', CELL + 'px');
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    animate();
+  </script>
+</body>
+</html>

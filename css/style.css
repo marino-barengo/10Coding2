@@ -1,234 +1,549 @@
-.topbar {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 32vw;
-    padding: 12px 16px;
-    font: 16px Helvetica, sans-serif;
+.nav{
+    position: fixed;
+    top: 15px;
+    left: 0;
+    z-index: 10;                /* keeps the nav above the video */
+    mix-blend-mode: difference; /* blends the whole nav with the video behind it */
+
+    /* 3 columns: HOME | INDEX (or the project title) | ABOUT
+       The first column always ends at the same spot (just left of the middle),
+       so HOME and INDEX never move - a longer project title only pushes ABOUT. */
+    display: grid;
+    grid-template-columns: calc(50vw - 60px) auto auto;
+    align-items: start;
+    pointer-events: none;       /* the empty part of the nav doesn't block clicks ... */
+}
+.nav > *{
+    pointer-events: auto;       /* ... but the titles themselves stay clickable */
+}
+.nav > a:first-child{
+    justify-self: end;          /* HOME sits at the right end of the first column */
 }
 
-.name,
-.playbutton {
+.nav a,
+.dropdown summary{
+color: white;                   /* white + difference = inverted colour of the background */
+text-decoration: none;
+font-size: 13px;
+margin: 0 30px;
+font-family: Helvetica, sans-serif;
+padding: 2px 4px;               /* on EVERY link, not only the active one,
+                                   so the titles never shift when the box moves */
+display: inline-block;
+line-height: 15px;              /* text height 15px + padding 2px above and below
+                                   = every black box is exactly 19px tall */
+}
+
+/* the page you are on right now: box behind the link.
+   Written as white box + black text, because the nav uses "difference":
+   on a white page that turns into a BLACK box with WHITE text,
+   and over the video/images it inverts like the rest of the nav. */
+.nav .active{
+    background: white;
+    color: black;
+}
+
+/* ---------- INDEX DROPDOWN ---------- */
+/* <details> opens and closes by itself when you click <summary> (INDEX).
+   All lines are white: the nav's "difference" turns them black on white pages. */
+
+.dropdown{
+    display: inline-block;
+    position: relative;         /* the list below is placed relative to INDEX */
+    margin: 0 30px;             /* same spacing as the other titles */
+}
+
+.dropdown summary{
+    display: inline-block;
+    margin: 0;                  /* the dropdown itself is not spaced again */
+    cursor: pointer;
+    list-style: none;           /* removes the little triangle */
+    vertical-align: top;        /* same height as HOME and ABOUT (no 1px drop) */
+}
+.dropdown summary::-webkit-details-marker{ display: none; } /* triangle in Safari */
+
+/* ---------- PROJECT TITLE REPLACES INDEX ---------- */
+/* On a project page the summary holds two words stacked on top of each other:
+   the project title comes up from below and pushes INDEX up, out of the screen.
+   (Only plays when you open the project page directly, e.g. from an image on HOME.
+   Coming from the dropdown, the title already flew there - see js/nav.js.) */
+
+.swap{
+    display: inline-grid;       /* both words in the same grid cell = on top of each other */
+    vertical-align: top;
+    justify-items: start;       /* each word keeps its own width, so js/nav.js can measure it */
+}
+
+/* the box around INDEX / the project title changes width smoothly
+   (js/nav.js sets the width to whichever word is showing) */
+.dropdown summary{
+    white-space: nowrap;
+    transition: width 0.4s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.swap > span{
+    grid-area: 1 / 1;           /* same cell for both */
+}
+
+@keyframes swap-out{
+    from{ transform: translateY(0); }
+    to  { transform: translateY(-60px); }   /* pushed up, out of the screen */
+}
+@keyframes swap-in{
+    from{ transform: translateY(100%); }    /* starts right below INDEX */
+    to  { transform: translateY(0); }
+}
+
+.swap-old{
+    animation: swap-out 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+.swap-new{
+    animation: swap-in 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+
+/* title is in place (arrived from the dropdown, or the first animation is done):
+   no animation, INDEX waits above the screen, the title sits in the box */
+.arrived .swap-old{ animation: none; transform: translateY(-60px); }
+.arrived .swap-new{ animation: none; }
+
+/* DROPDOWN OPENS on a project page: INDEX comes back down and pushes the title out */
+@keyframes index-return{
+    from{ transform: translateY(-60px); }
+    to  { transform: translateY(0); }
+}
+@keyframes title-leave{
+    from{ transform: translateY(0);    opacity: 1; }
+    to  { transform: translateY(100%); opacity: 0; }
+}
+.dropdown[open] .swap-old{
+    animation: index-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.dropdown[open] .swap-new{
+    animation: title-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+/* DROPDOWN CLOSES: the title comes back and pushes INDEX up again */
+@keyframes index-leave{
+    from{ transform: translateY(0); }
+    to  { transform: translateY(-60px); }
+}
+@keyframes title-return{
+    from{ transform: translateY(100%); opacity: 0; }
+    to  { transform: translateY(0);    opacity: 1; }
+}
+.dropdown.closing[open] .swap-old{
+    animation: index-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+}
+.dropdown.closing[open] .swap-new{
+    animation: title-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+}
+
+/* a project was just chosen (js/nav.js): for one moment everything holds still -
+   INDEX in the box, the chosen title waiting hidden below it.
+   Right after, "closing" plays the swap above with the new title. */
+.dropdown.choosing[open] .swap-old{
+    animation: none;
+    transform: translateY(0);
+}
+.dropdown.choosing[open] .swap-new{
+    animation: none;
+    transform: translateY(100%);
+    opacity: 0;
+}
+
+/* INDEX gets the box while the dropdown is open */
+.dropdown[open] summary{
+    background: white;          /* black on white pages because of "difference" */
+    color: black;
+}
+
+/* ...and it's the ONLY box: the current page's title (e.g. ABOUT) loses its box
+   while the dropdown is open, and gets it back when the dropdown closes.
+   "picked" = a project was chosen: then it doesn't come back, the project page opens. */
+.nav:has(.dropdown[open]:not(.closing)) > a.active,
+.nav:has(.dropdown.picked) > a.active{
+    background: none;
+    color: white;
+}
+/* ...and loses it again when the dropdown closes (not on project pages: the title keeps it) */
+.dropdown.closing[open] summary:not(.active){
+    background: none;
+    color: white;
+}
+
+/* the list: starts at the middle of INDEX, then the items sit further down */
+.dropdown-list{
+    position: absolute;
+    top: 50%;                   /* vertical line starts at the middle of INDEX */
+    left: -12px;                /* line sits a little left of INDEX */
     margin: 0;
-    font-size: 16px;
+    padding: 130px 0 0 0;       /* distance from INDEX down to the first project */
+    list-style: none;
+    white-space: nowrap;        /* long titles stay on one line */
+}
+
+/* the vertical line: from INDEX down to the middle of the last project */
+.dropdown-list::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: calc(100% - 10px);  /* stops at the middle of the last line (20px / 2) */
+    background: white;
+}
+
+/* the short line from the vertical line to INDEX */
+.dropdown-list::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12px;
+    height: 1px;
+    background: white;
+}
+
+/* each project */
+.dropdown-list li{
+    position: relative;
+    padding-left: 28px;         /* room for its little line */
+    line-height: 20px;          /* distance between the projects */
+}
+
+/* the short line in front of each project */
+.dropdown-list li::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 22px;
+    height: 1px;
+    background: white;
+}
+
+/* project links: no extra spacing like the main titles */
+.nav .dropdown-list a{
+    margin: 0;
+    padding: 0;
+    display: inline-block;      /* needed so the link can fly up when it's chosen */
+    line-height: 15px;          /* same text height as the nav, so its box is 19px tall too
+                                   (the space between projects comes from the li: 20px) */
+}
+
+/* the chosen project: same box as the current page in the nav */
+.nav .dropdown-list li.selected a{
+    background: white;          /* black on white pages because of "difference" */
+    color: black;
+    padding: 2px 4px;
+    margin-left: -4px;          /* the box grows around the text, the text stays put */
+}
+
+/* ---------- DROPDOWN ANIMATION ---------- */
+/* Plays every time the dropdown opens, in this order:
+   1. short line grows out towards INDEX
+   2. vertical line grows downwards
+   3. each project's line grows out, then its name fades in - one after the other */
+
+@keyframes grow-x{
+    from{ transform: scaleX(0); }
+    to  { transform: scaleX(1); }
+}
+@keyframes grow-y{
+    from{ transform: scaleY(0); }
+    to  { transform: scaleY(1); }
+}
+@keyframes fade-in{
+    from{ opacity: 0; }
+    to  { opacity: 1; }
+}
+
+/* 1. short line into INDEX */
+.dropdown[open] .dropdown-list::after{
+    transform-origin: left;     /* grows from the vertical line towards INDEX */
+    animation: grow-x 0.15s ease-out both;
+}
+
+/* 2. vertical line */
+.dropdown[open] .dropdown-list::before{
+    transform-origin: top;      /* grows from INDEX downwards */
+    animation: grow-y 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+}
+
+/* 3. each project: its line, then its name */
+.dropdown[open] .dropdown-list li::before{
+    transform-origin: left;
+    animation: grow-x 0.2s ease-out var(--delay) both;
+}
+.dropdown[open] .dropdown-list li a{
+    animation: fade-in 0.2s ease-out calc(var(--delay) + 0.1s) both;
+}
+/* hovering a project makes it flicker.
+   The fade-in is listed again (unchanged) so the browser doesn't restart it when the
+   mouse leaves - otherwise the name would vanish for the length of its delay. */
+.dropdown[open] .dropdown-list li a:hover{
+    animation:
+        fade-in 0.2s ease-out calc(var(--delay) + 0.1s) both,
+        flicker 0.2s steps(1) infinite;
+}
+
+/* when each project starts: a little later for every next one */
+.dropdown-list li:nth-child(1) { --delay: 0.30s; }
+.dropdown-list li:nth-child(2) { --delay: 0.33s; }
+.dropdown-list li:nth-child(3) { --delay: 0.36s; }
+.dropdown-list li:nth-child(4) { --delay: 0.39s; }
+.dropdown-list li:nth-child(5) { --delay: 0.42s; }
+.dropdown-list li:nth-child(6) { --delay: 0.45s; }
+.dropdown-list li:nth-child(7) { --delay: 0.48s; }
+.dropdown-list li:nth-child(8) { --delay: 0.51s; }
+.dropdown-list li:nth-child(9) { --delay: 0.54s; }
+.dropdown-list li:nth-child(10){ --delay: 0.57s; }
+.dropdown-list li:nth-child(11){ --delay: 0.60s; }
+.dropdown-list li:nth-child(n+12){ --delay: 0.63s; } /* any project after the 11th */
+
+/* ---------- DROPDOWN CLOSING ANIMATION ---------- */
+/* The opening, backwards: js/nav.js adds the class "closing", waits 0.65s, then closes.
+   1. projects disappear from the bottom up (name fades, then its line pulls back)
+   2. vertical line pulls back up into INDEX
+   3. short line into INDEX disappears */
+
+@keyframes shrink-x{
+    from{ transform: scaleX(1); }
+    to  { transform: scaleX(0); }
+}
+@keyframes shrink-y{
+    from{ transform: scaleY(1); }
+    to  { transform: scaleY(0); }
+}
+@keyframes fade-out{
+    from{ opacity: 1; }
+    to  { opacity: 0; }
+}
+
+/* 1. projects: name, then line */
+.dropdown.closing[open] .dropdown-list li a{
+    animation: fade-out 0.1s ease-in var(--close-delay) both;
+}
+.dropdown.closing[open] .dropdown-list li::before{
+    animation: shrink-x 0.15s ease-in calc(var(--close-delay) + 0.05s) both;
+}
+
+/* 2. vertical line: pulls back up into INDEX */
+.dropdown.closing[open] .dropdown-list::before{
+    animation: shrink-y 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+}
+
+/* 3. short line into INDEX */
+.dropdown.closing[open] .dropdown-list::after{
+    animation: shrink-x 0.1s ease-in 0.55s both;
+}
+
+/* the chosen project doesn't flicker while it has the box
+   (when the dropdown closes, it fades out like the others) */
+.dropdown[open]:not(.closing) .dropdown-list li.selected a{
+    animation: none;
+}
+
+/* closing goes from the bottom up: the LAST project starts first */
+.dropdown-list li:nth-last-child(1) { --close-delay: 0.00s; }
+.dropdown-list li:nth-last-child(2) { --close-delay: 0.02s; }
+.dropdown-list li:nth-last-child(3) { --close-delay: 0.04s; }
+.dropdown-list li:nth-last-child(4) { --close-delay: 0.06s; }
+.dropdown-list li:nth-last-child(5) { --close-delay: 0.08s; }
+.dropdown-list li:nth-last-child(6) { --close-delay: 0.10s; }
+.dropdown-list li:nth-last-child(7) { --close-delay: 0.12s; }
+.dropdown-list li:nth-last-child(8) { --close-delay: 0.14s; }
+.dropdown-list li:nth-last-child(9) { --close-delay: 0.16s; }
+.dropdown-list li:nth-last-child(10){ --close-delay: 0.18s; }
+.dropdown-list li:nth-last-child(n+11){ --close-delay: 0.20s; }
+
+/* ---------- INDEX PAGE ---------- */
+
+/* pink grid background, only on pages with <body class="index-page"> */
+.index-page{
+    background-color: white;
+    background-image:
+        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
+    background-size: 30px 30px;     /* size of one grid cell */
+    min-height: 100vh;              /* grid covers the whole screen, even with little content */
+}
+
+.index-list{
+    position: absolute;
+    top: 150px;                     /* 5 grid cells down (5 x 30px) */
+    left: 48.5%;                      /* starts at the middle of the page ... */
+    transform: translateX(-20px);   /* ... nudged left so it lines up with INDEX */
+
+    list-style: none;               /* removes the bullet points */
+    margin: 0;                      /* removes the browser's default list spacing */
+    padding: 0;
+}
+
+.index-list a{
+    color: black;
+    text-decoration: none;
     font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;              /* 2 lines per 30px grid cell */
+}
+
+.index-list a:hover{
+    text-decoration: underline;
+}
+
+html{
+    background: white;      /* a real background colour the nav can blend with */
+}
+
+body{
+    margin: 0;              /* removes the browser's default 8px border around the page */
+}
+
+.image-1{
+    width: 100%;            /* container = full screen width */
+    height: 100vh;          /* container = full screen height */
+    gap: 200px;
+}
+
+.image-1 img,
+.image-1 video{
+    width: 100%;            /* image fills the container's width */
+    height: 100%;           /* image fills the container's height */
+    object-fit: cover;      /* crops instead of stretching, keeps proportions */
+    display: block;         /* removes the small gap under images */
+    
+}
+
+/* ---------- GALLERY ---------- */
+
+.gallery{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);   /* 6 equal columns, like in your layout */
+    grid-template-areas:
+        ".     img02 img02 img02 img02 .    "   /* pattern: centered */
+        "img03 img03 img03 img04 img04 img04"   /* image + video next to each other */
+        ".     img05 img05 img05 img05 .    "   /* TOUT: centered */
+        "img06 img06 img06 img06 img06 img06";  /* crowd: full width */
+    row-gap: 200px;              /* space between rows (top/bottom) */
+    column-gap: 10px;            /* space between columns (sides) */
+    padding: 200px 10px;         /* top/bottom: gap to the video | left/right: page edge */
+    align-items: start;          /* images next to each other line up at the top */
+}
+
+.gallery img,
+.gallery video{
+    display: block;
+    width: auto;                 /* natural width ... */
+    height: auto;                /* ... and height, proportions stay the same */
+    max-width: 100%;             /* never wider than its area */
+    max-height: 100vh;           /* never taller than the screen */
+    justify-self: center;        /* if it gets smaller, it stays centered in its area */
+}
+
+.img02{ grid-area: img02; }
+.img05{ grid-area: img05; }
+.img06{ grid-area: img06; }
+
+/* the pair: both exactly half the width and the same height,
+   cropped like the hero video so they line up as one block */
+.img03{ grid-area: img03; }
+.img04{ grid-area: img04; }
+
+.gallery .img03,
+.gallery .img04{
+    width: 100%;
+    aspect-ratio: 3 / 4;         /* same portrait shape for both */
+    object-fit: cover;           /* crop instead of stretching */
+}
+
+/* box around the video: hides whatever sticks out */
+.video-crop{
+    overflow: hidden;
+    max-height: 100vh;           /* same height limit as the image next to it */
+}
+
+/* the video fills the box and is scaled up a little,
+   so the black bars at its top and bottom are pushed outside the box */
+.gallery .video-crop video{
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: cover;
+    transform: scale(1.1);       /* 10% bigger: raise if you still see black edges */
+}
+.about{
+    position: absolute;
+    top: 150px;
+    left: 710px;
+    line-height: 18px;
+font-family: Helvetica, sans-serif;
+font-size: 13px;
+}
+
+/* 1. The flicker itself: switches between visible and invisible */
+@keyframes flicker{
+    0%   { opacity: 1; }
+    50%  { opacity: 0.2; }
+}
+
+/* 2. Play it while the mouse is on a link - except the page you're already on */
+.nav a:not(.active):hover,
+.dropdown summary:not(.active):hover{
+    animation: flicker 0.2s steps(1) infinite;
+}
+
+/* the highlighted INDEX (dropdown open) doesn't flicker */
+.dropdown[open] summary:hover{
+    animation: none;
+}
+
+/* ---------- GRAIN DISSOLVE (while the dropdown is open) ---------- */
+/* js/nav.js puts "dissolving" on <body> and steps the filter #grain-dissolve:
+   the images, the video, the boxes on HOME and the about text crumble into specks.
+   Add any other element that should dissolve to this list. */
+body.dissolving .image-1,
+body.dissolving .gallery > *,
+body.dissolving .box,
+body.dissolving .about{
+    filter: url(#grain-dissolve);
+}
+
+/* ---------- SLIDING BOX (js/nav.js) ---------- */
+/* One box that slides between the titles, instead of a box behind each title. */
+.nav-box{
+    position: absolute;
+    z-index: -1;                /* behind the titles, but inside the nav */
+    background: white;          /* black on white pages because of "difference" */
+    pointer-events: none;
+    transition:
+        left  0.45s cubic-bezier(0.65, 0, 0.35, 1),   /* slow - fast - slow */
+        width 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+        opacity 0.2s;
+}
+
+/* the titles no longer have their own box: the sliding box does the job */
+.nav.has-box .active,
+.nav.has-box .dropdown summary{
+    background: none;
+    color: white;
+}
+
+/* each title inverts against the box underneath it,
+   so it reads white on the black box and black next to it - also while the box slides */
+.nav.has-box > a,
+.nav.has-box summary{
     mix-blend-mode: difference;
 }
 
-.page-link {
-    position: fixed;
-    z-index: 10;
-    top: 12px;
-    right: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    width: 20px;
-    height: 20px;
-    color: #111;
-    text-decoration: none;
-    transition: width 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+/* ---------- LEAVING A PROJECT PAGE (js/nav.js) ---------- */
+/* Clicking HOME / ABOUT on a project page: the title turns back into INDEX
+   (same animation as opening the dropdown), so the next page doesn't jump.
+   The second selector wins over the closing animation, in case the dropdown was open. */
+.nav .dropdown.unswap .swap-old,
+.nav .dropdown.unswap.closing[open] .swap-old{
+    animation: index-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
-
-.page-link::before {
-    position: absolute;
-    inset: 0;
-    border: 1px solid currentColor;
-    content: "";
-    opacity: 1;
-    transition: opacity 0.2s ease;
-}
-
-.page-link span {
-    z-index: 1;
-    display: block;
-    width: 0;
-    height: 20px;
-    border: 1px solid currentColor;
-    opacity: 0;
-    transition: width 0.4s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.2s ease;
-}
-
-.page-link:hover,
-.page-link:focus-visible {
-    width: 28px;
-}
-
-.page-link:hover::before,
-.page-link:focus-visible::before {
-    opacity: 0;
-}
-
-.page-link:hover span,
-.page-link:focus-visible span {
-    width: 8px;
-    opacity: 1;
-}
-
-.return-link {
-    position: fixed;
-    z-index: 10;
-    top: 12px;
-    right: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    width: 28px;
-    height: 20px;
-    color: #111;
-    text-decoration: none;
-    transition: width 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
-}
-
-.return-link::before {
-    position: absolute;
-    inset: 0;
-    border: 1px solid currentColor;
-    content: "";
-    opacity: 0;
-    transition: opacity 0.2s ease;
-}
-
-.return-link span {
-    z-index: 1;
-    display: block;
-    width: 8px;
-    height: 20px;
-    border: 1px solid currentColor;
-    opacity: 1;
-    transition: width 0.4s cubic-bezier(0.2, 0.75, 0.25, 1), opacity 0.2s ease;
-}
-
-.return-link:hover,
-.return-link:focus-visible {
-    width: 20px;
-}
-
-.return-link:hover::before,
-.return-link:focus-visible::before {
-    opacity: 1;
-}
-
-.return-link:hover span,
-.return-link:focus-visible span {
-    width: 0;
-    opacity: 0;
-}
-
-.gallery {
-    position: relative;
-    width: min(760px, 90vw);
-    height: min(470px, 70vh);
-    margin: 50px auto;
-}
-
-.tile {
-    position: absolute;
-    width: 20%;
-    aspect-ratio: 3 / 4;
-    opacity: 0.82;
-}
-
-.tile-1 { left: 0%;  top: 0%;  background: #e85c4a; }
-.tile-2 { left: 15%; top: 10%; background: #e6b84b; }
-.tile-3 { left: 30%; top: 20%; background: #5b8f75; }
-.tile-4 { left: 45%; top: 30%; background: #5274ae; }
-.tile-5 { left: 60%; top: 40%; background: #a55b91; }
-.tile-6 { left: 75%; top: 50%; background: #da46b3; }
-.tile-7 { left: 90%; top: 60%; background: #b22c54; }
-
-
-.tile-row .tile {
-    position: static;
-    flex: 1;
-    width: auto;
-}
-
-.scroll-gallery-page .topbar {
-    position: fixed;
-    inset: 0 0 auto;
-}
-
-.scroll-gallery-page .gallery {
-    position: fixed;
-    inset: 45px 0 0;
-    width: 100%;
-    height: auto;
-    margin: 0;
-    overflow: hidden;
-    background-color: #fff;
-    background-image:
-        linear-gradient(to right, rgba(255, 90, 90, 0.24) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 90, 90, 0.24) 1px, transparent 1px);
-    background-size: 50px 50px;
-}
-
-.scroll-gallery-page .tile-layer {
-    position: absolute;
-    inset: 0;
-}
-
-.scroll-gallery-page .tile {
-    position: absolute;
-    width: 50px;
-    height: 50px;
-    transition: left 0.4s ease, top 0.4s ease;
-}
-
-.scroll-gallery-page .tile:hover {
-    z-index: 1000 !important;
-    animation: none;
-    scale: 1;
-}
-
-.scroll-gallery-page.is-scrolling .tile {
-    transition: none;
-}
-
-.scroll-gallery-page .scroll-track {
-    height: 800vh;
-}
-
-
-.tile,
-.name,
-.playbutton {
-    /* Deine bestehenden Regeln bleiben hier */
-    transform-origin: center;
-}
-
-.tile:hover,
-.name:hover,
-.playbutton:hover {
-    animation: shake 0.35s ease-in-out;
-    animation: shake 0.35s ease-in-out infinite;
-    scale: 120%;
-}
-
-.gallery:hover .tile {
-    z-index: 1;
-}
-
-.gallery .tile:hover {
-    z-index: 2;
-}
-
-@keyframes shake {
-    0%, 100% { transform: rotate(0); }
-    25%      { transform: rotate(-3deg); }
-    50%      { transform: rotate(3deg); }
-    75%      { transform: rotate(-2deg); }
-}
-
-@media (max-width: 600px) {
-    .gallery {
-        width: 94vw;
-        height: 65vh;
-        margin-top: 35px;
-    }
-
-    .tile { width: 30%; }
+.nav .dropdown.unswap .swap-new,
+.nav .dropdown.unswap.closing[open] .swap-new{
+    animation: title-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
 }
