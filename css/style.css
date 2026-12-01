@@ -268,37 +268,43 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     from{ transform: scaleY(0); }
     to  { transform: scaleY(1); }
 }
-@keyframes fade-in{
-    from{ opacity: 0; }
-    to  { opacity: 1; }
+/* FLICKERY: names flicker on (on / 20% / on ...) instead of fading,
+   lines grow in jumps instead of smoothly (steps(...) = number of jumps) */
+@keyframes name-flicker-in{
+    0%   { opacity: 0; }
+    20%  { opacity: 1; }
+    40%  { opacity: 0.2; }
+    60%  { opacity: 1; }
+    80%  { opacity: 0.2; }
+    100% { opacity: 1; }
 }
 
 /* 1. short line into INDEX */
 .dropdown[open] .dropdown-list::after{
     transform-origin: left;     /* grows from the vertical line towards INDEX */
-    animation: grow-x 0.15s ease-out both;
+    animation: grow-x 0.15s steps(2) both;
 }
 
 /* 2. vertical line */
 .dropdown[open] .dropdown-list::before{
     transform-origin: top;      /* grows from INDEX downwards */
-    animation: grow-y 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both;
+    animation: grow-y 0.5s steps(6) 0.1s both;
 }
 
 /* 3. each project: its line, then its name */
 .dropdown[open] .dropdown-list li::before{
     transform-origin: left;
-    animation: grow-x 0.2s ease-out var(--delay) both;
+    animation: grow-x 0.2s steps(3) var(--delay) both;
 }
 .dropdown[open] .dropdown-list li a{
-    animation: fade-in 0.2s ease-out calc(var(--delay) + 0.1s) both;
+    animation: name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both;
 }
 /* hovering a project makes it flicker.
-   The fade-in is listed again (unchanged) so the browser doesn't restart it when the
+   The flicker-in is listed again (unchanged) so the browser doesn't restart it when the
    mouse leaves - otherwise the name would vanish for the length of its delay. */
 .dropdown[open] .dropdown-list li a:hover{
     animation:
-        fade-in 0.2s ease-out calc(var(--delay) + 0.1s) both,
+        name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both,
         flicker 0.2s steps(1) infinite;
 }
 
@@ -330,27 +336,30 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     from{ transform: scaleY(1); }
     to  { transform: scaleY(0); }
 }
-@keyframes fade-out{
-    from{ opacity: 1; }
-    to  { opacity: 0; }
+@keyframes name-flicker-out{
+    0%   { opacity: 1; }
+    25%  { opacity: 0.2; }
+    50%  { opacity: 1; }
+    75%  { opacity: 0.2; }
+    100% { opacity: 0; }
 }
 
 /* 1. projects: name, then line */
 .dropdown.closing[open] .dropdown-list li a{
-    animation: fade-out 0.1s ease-in var(--close-delay) both;
+    animation: name-flicker-out 0.2s steps(1) var(--close-delay) both;
 }
 .dropdown.closing[open] .dropdown-list li::before{
-    animation: shrink-x 0.15s ease-in calc(var(--close-delay) + 0.05s) both;
+    animation: shrink-x 0.15s steps(3) calc(var(--close-delay) + 0.1s) both;
 }
 
 /* 2. vertical line: pulls back up into INDEX */
 .dropdown.closing[open] .dropdown-list::before{
-    animation: shrink-y 0.3s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
+    animation: shrink-y 0.3s steps(5) 0.25s both;
 }
 
 /* 3. short line into INDEX */
 .dropdown.closing[open] .dropdown-list::after{
-    animation: shrink-x 0.1s ease-in 0.55s both;
+    animation: shrink-x 0.1s steps(2) 0.55s both;
 }
 
 /* the chosen project doesn't flicker while it has the box
@@ -435,6 +444,45 @@ body{
 .image-1.whole img,
 .image-1.whole video{
     object-fit: contain;
+}
+
+/* first image / video rotated, still filling the whole screen:
+   <div class="image-1 turned" style="--turn: 180deg"> */
+.image-1.turned img,
+.image-1.turned video{
+    transform: rotate(var(--turn, 0deg));
+}
+
+/* first image / video shown in a FRAME of a chosen format (e.g. the format of the book in it),
+   as big as fits on the screen, centred. Inside the frame it can be rotated and zoomed:
+   <div class="image-1 framed" style="--format: 1.39; --zoom: 1.32; --turn: 180deg">
+     <div class="frame"> <video ...> </div>
+   </div>
+     --format = width / height of the frame
+     --zoom   = how far it's zoomed in inside the frame (1 = not at all)
+     --turn   = how far it's rotated */
+.image-1.framed .frame{
+    height: 100%;
+    max-width: 100%;
+    aspect-ratio: var(--format, 1.5);
+    margin: 0 auto;
+    overflow: hidden;            /* whatever is outside the frame is cut off */
+}
+.image-1.framed .frame img,
+.image-1.framed .frame video{
+    object-fit: cover;
+    transform: rotate(var(--turn, 0deg)) scale(var(--zoom, 1));
+}
+
+/* video with black bars baked in above and below (e.g. a 3:2 picture inside a taller file):
+   <div class="image-1 crop-bars"> shows only the picture (3:2), as big as fits, centered */
+.image-1.crop-bars video{
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    aspect-ratio: 3 / 2;         /* the format of the actual picture inside the file */
+    object-fit: cover;           /* cut off whatever is outside (= the black bars) */
+    margin: 0 auto;
 }
 
 /* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
@@ -662,8 +710,8 @@ html.page-entering body > :not(.nav):not(.lang-toggle){
 
 /* ---------- PAGE SLIDE: the browser's own page transition ---------- */
 /* Between HOME and ABOUT the browser takes a picture of the old and the new page
-   and slides both AT THE SAME TIME. js/page-slide.js tells it the direction
-   ("from-right" / "from-left"); every other page change gets no animation.
+   and flickers them (old one out, new one in). js/page-slide.js marks these page changes
+   ("from-right" / "from-left" - left over from the slide); every other page change gets no animation.
    Works in Chrome and Safari 18.2+ through a server (Live Server), not with file://. */
 @view-transition{
     navigation: auto;
@@ -695,28 +743,34 @@ html.page-entering body > :not(.nav):not(.lang-toggle){
     animation: none;
 }
 
-/* the two pages: same speed and easing as the black box in the nav */
+/* the two pages FLICKER: the old one flickers out, then the new one flickers in -
+   the same on / off (1 / 0.2) as the hover flicker in the nav.
+   steps(1): every keyframe jumps straight to its value, no fading in between */
 ::view-transition-old(root),
 ::view-transition-new(root){
-    animation-duration: 0.45s;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+    animation-duration: 0.5s;    /* PAGE_FLICKER_TIME */
+    animation-timing-function: steps(1, end);
     animation-fill-mode: both;
     mix-blend-mode: normal;
 }
+@keyframes page-flicker-out{
+    0%   { opacity: 1; }
+    15%  { opacity: 0.2; }
+    30%  { opacity: 1; }
+    45%  { opacity: 0.2; }
+    50%, 100% { opacity: 0; }
+}
+@keyframes page-flicker-in{
+    0%, 50% { opacity: 0; }
+    60%  { opacity: 1; }
+    70%  { opacity: 0.2; }
+    85%, 100% { opacity: 1; }
+}
+/* HOME <-> ABOUT (either direction) */
+html:active-view-transition-type(from-right, from-left)::view-transition-old(root){ animation-name: page-flicker-out; }
+html:active-view-transition-type(from-right, from-left)::view-transition-new(root){ animation-name: page-flicker-in; }
 
-@keyframes page-out-left { to   { transform: translateX(-100%); } }
-@keyframes page-out-right{ to   { transform: translateX(100%); } }
-@keyframes page-in-right { from { transform: translateX(100%); } }
-@keyframes page-in-left  { from { transform: translateX(-100%); } }
-
-/* HOME -> ABOUT: new page comes in from the right, old one leaves to the left */
-html:active-view-transition-type(from-right)::view-transition-old(root){ animation-name: page-out-left; }
-html:active-view-transition-type(from-right)::view-transition-new(root){ animation-name: page-in-right; }
-/* ABOUT -> HOME: the other way */
-html:active-view-transition-type(from-left)::view-transition-old(root){ animation-name: page-out-right; }
-html:active-view-transition-type(from-left)::view-transition-new(root){ animation-name: page-in-left; }
-
-/* "reduce motion" switched on in the system: no slide */
+/* "reduce motion" switched on in the system: no flicker */
 @media (prefers-reduced-motion: reduce){
     ::view-transition-group(*),
     ::view-transition-old(*),
@@ -760,4 +814,99 @@ html[data-lang="de"] body [lang="en"]{
 /* the other one flickers on hover, like the nav */
 .lang-toggle button:not(.active):hover{
     animation: flicker 0.2s steps(1) infinite;
+}
+
+/* ---------- TYPE TESTER (nokia3410.html) ---------- */
+/* Your own typeface. font-display: swap = show text right away, switch to BLURINO once loaded */
+@font-face{
+    font-family: "BLURINO";
+    src: url("../font/BLURINO-Regular.woff2") format("woff2");
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* the first screen: the typing area sits in its middle (left-right AND top-bottom) */
+.image-1.type-area{
+    display: flex;
+    align-items: center;         /* top-bottom */
+    justify-content: center;     /* left-right */
+    box-sizing: border-box;
+    padding: 90px 10px;          /* top + bottom the same (room for the nav), so it's centred on the screen | sides: page edge */
+    overflow-y: auto;            /* a very long text can be scrolled inside */
+}
+
+/* what visitors type into (an editable text area: it grows from the middle as you type) */
+.type-tester{
+    max-width: 100%;
+    min-width: 1ch;              /* so the empty field can still be clicked */
+    outline: none;               /* no blue frame while typing */
+    color: black;
+    font-family: "BLURINO", Helvetica, sans-serif;
+    font-size: var(--type-size, 8vw); /* size of the typed letters - set by the slider top left */
+    line-height: 1.1;
+    text-align: center;          /* every line centred */
+    white-space: pre-wrap;       /* keeps spaces and line breaks as typed */
+    overflow-wrap: anywhere;     /* very long words wrap instead of running off the screen */
+    caret-color: black;          /* the blinking cursor */
+    cursor: text;
+}
+/* the grey hint before anyone types ("Type here" / "Hier tippen" - see data-placeholder) */
+.type-tester:empty::before{
+    content: attr(data-placeholder);
+    color: #c8c8c8;
+    pointer-events: none;
+}
+
+/* the font size slider: top left corner, same height and look as the nav */
+.size-control{
+    position: fixed;
+    top: 15px;                   /* same as the nav */
+    left: 10px;                  /* same as the page edge */
+    z-index: 10;
+    mix-blend-mode: difference;  /* like the nav: inverts whatever is behind it */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 19px;                /* same as the nav boxes */
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    cursor: pointer;
+}
+.size-control input{
+    -webkit-appearance: none;
+    appearance: none;
+    width: 140px;
+    height: 19px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+}
+/* the line */
+.size-control input::-webkit-slider-runnable-track{
+    height: 1px;
+    background: white;
+}
+.size-control input::-moz-range-track{
+    height: 1px;
+    background: white;
+}
+/* the handle: a small square */
+.size-control input::-webkit-slider-thumb{
+    -webkit-appearance: none;
+    width: 11px;
+    height: 11px;
+    margin-top: -5px;            /* centres the handle on the 1px line */
+    background: white;
+    border: none;
+    border-radius: 0;
+}
+.size-control input::-moz-range-thumb{
+    width: 11px;
+    height: 11px;
+    background: white;
+    border: none;
+    border-radius: 0;
 }

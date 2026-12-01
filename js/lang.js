@@ -20,6 +20,15 @@ document.documentElement.lang = lang;
 
 // swap the short words (elements with data-de)
 function applyWords() {
+  // placeholders (the grey hint text in text fields): data-de-placeholder
+  // (input / textarea: the placeholder attribute | other elements: data-placeholder)
+  document.querySelectorAll('[data-de-placeholder]').forEach((el) => {
+    const native = 'placeholder' in el;
+    if (el.dataset.enPlaceholder == null) el.dataset.enPlaceholder = native ? el.placeholder : el.dataset.placeholder;
+    const text = lang === 'de' ? el.dataset.dePlaceholder : el.dataset.enPlaceholder;
+    if (native) el.placeholder = text;
+    else el.dataset.placeholder = text;
+  });
   document.querySelectorAll('[data-de]').forEach((el) => {
     if (el.children.length) return; // only plain words, never replace something built inside
     if (el.dataset.en == null) el.dataset.en = el.textContent.trim(); // remember the English

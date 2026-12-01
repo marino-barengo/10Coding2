@@ -123,14 +123,13 @@ const dissolve = (() => {
 })();
 
 // ---------- PAGE SLIDE (HOME <-> ABOUT) - part 2 ----------
-// Clicking a title further RIGHT in the nav (e.g. HOME -> ABOUT): the page slides out
-// to the left and the new page comes in from the right. Further LEFT: the other way.
-// Normally the browser does the sliding itself (see js/page-slide.js + css "PAGE SLIDE").
-// The code below is the backup for file:// and older browsers: it moves everything
-// except the nav with the CSS "translate" property.
+// Clicking HOME / ABOUT: the old page flickers out, the new one flickers in.
+// (Still called "slide" in a few places - it used to slide sideways.)
+// Normally the browser does it itself (see js/page-slide.js + css "PAGE SLIDE").
+// The code below is the backup for file:// and older browsers: it flickers everything
+// except the nav (its opacity).
 
-const PAGE_SLIDE_TIME = 450; // ms - same as SLIDE_TIME (the box), so both arrive together
-const PAGE_SLIDE_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+const PAGE_FLICKER_TIME = 500; // ms - keep the same as the CSS (animation-duration in "PAGE SLIDE")
 
 const pageSlide = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -138,14 +137,16 @@ const pageSlide = (() => {
   const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(script):not(svg)');
   let running = [];
 
-  function slide(from, to) {
-    document.documentElement.style.overflowX = 'clip'; // no sideways scrollbar while sliding
+  // FLICKER (same steps as the CSS "page-flicker-out" / "page-flicker-in"):
+  // each step jumps straight to its opacity, no fading in between
+  const FLICKER = {
+    out: [[0, 1], [0.15, 0.2], [0.3, 1], [0.45, 0.2], [0.5, 0], [1, 0]],
+    in: [[0, 0], [0.5, 0], [0.6, 1], [0.7, 0.2], [0.85, 1], [1, 1]],
+  };
+  function slide(which) {
+    const frames = FLICKER[which].map(([offset, opacity]) => ({ offset, opacity, easing: 'steps(1, end)' }));
     running = [...content()].map((el) =>
-      el.animate([{ translate: from }, { translate: to }], {
-        duration: PAGE_SLIDE_TIME,
-        easing: PAGE_SLIDE_EASE,
-        fill: 'both',
-      })
+      el.animate(frames, { duration: PAGE_FLICKER_TIME, fill: 'both' })
     );
     // start right now (otherwise the very first frame shows the page without the slide)
     running.forEach((a) => (a.currentTime = 0));
@@ -163,7 +164,7 @@ const pageSlide = (() => {
   const PS = window.PAGE_SLIDE || { from: null, native: false };
   const from = PS.from;
   if (from && !calm && !PS.native) {
-    slide(from === 'right' ? '100vw 0' : '-100vw 0', '0 0').then(() => {
+    slide('in').then(() => {
       running.forEach((a) => a.cancel()); // back to normal, nothing left over
       document.documentElement.style.overflowX = '';
     });
@@ -186,7 +187,7 @@ const pageSlide = (() => {
       const goingRight = placeOf(link) > placeOf(current);
       sessionStorage.setItem('pageSlideFrom', goingRight ? 'right' : 'left');
       if (PS.native) return; // the browser slides both pages together (css "PAGE SLIDE")
-      slide('0 0', goingRight ? '-100vw 0' : '100vw 0');
+      slide('out');
     },
   };
 })();

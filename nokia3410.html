@@ -28,7 +28,6 @@
                 <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a></li>
-                <li><a href="cooperatedesign.html">COOPERATE DESIGN</a></li>
                 <li><a href="fanfare.html">FANFARE</a></li>
                 <li><a href="organicmatter.html">ORGANIC MATTER</a></li>
                 <li><a href="experimental.html">???</a></li>
@@ -37,17 +36,46 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="NOKIA 3410"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
+    <!-- SPECIAL CASE: instead of a first image, a full-screen text field.
+         Visitors type in your own font BLURINO (font/BLURINO-Regular.woff2, see "TYPE TESTER" in style.css).
+         data-placeholder = the grey hint shown before anyone types (data-de-placeholder = the German one) -->
+    <!-- FONT SIZE SLIDER: top left, same height as the nav (see "TYPE TESTER" in style.css) -->
+    <label class="size-control">
+      <span data-de="GRÖSSE">SIZE</span>
+      <input type="range" min="2" max="20" step="0.5" value="8" aria-label="Font size">
+    </label>
+    <div class="image-1 type-area">
+      <div class="type-tester" contenteditable="plaintext-only" role="textbox" aria-multiline="true"
+           data-placeholder="Type here" data-de-placeholder="Hier tippen"
+           spellcheck="false" autocorrect="off" autocapitalize="off"
+           aria-label="Try out the BLURINO typeface"></div>
+    </div>
+    <script>
+      // clicking anywhere on the first screen puts the cursor in the typing area,
+      // and when everything is deleted the hint ("Type here") comes back
+      (() => {
+        const area = document.querySelector('.type-area');
+        const field = area.querySelector('.type-tester');
+        area.addEventListener('mousedown', (e) => {
+          if (e.target === area) { e.preventDefault(); field.focus(); }
+        });
+        field.addEventListener('input', () => {
+          if (field.textContent.replace(/\n/g, '') === '') field.textContent = '';
+        });
+
+        // the slider sets the letter size (in vw = % of the screen width, like the 8vw default)
+        const slider = document.querySelector('.size-control input');
+        const setSize = () => field.style.setProperty('--type-size', slider.value + 'vw');
+        slider.addEventListener('input', setSize);
+        setSize();
+      })();
+    </script>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
   <div class="project-text">
-    <p lang="en">Short text about the project. Paste your text here.</p>
-    <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
+    <p lang="en">The Nokia 3410 was one of the first mobile phones outside Japan to feature 3D graphics. However, with its 12 MHz processor, its computing power was rather limited. In this project, I explored the different layers that make the device work. A keyboard is designed for typing, yet I transformed it into a grid. The result is an organic, computer-inspired typeface: soft and rounded like the keys themselves, yet built on a strict grid..</p>
+    <p lang="de">Das Nokia 3410 gehörte ausserhalb Japans zu den ersten Mobiltelefonen mit 3D-Grafik. Mit seinem 12-MHz-Prozessor konnte es allerdings nicht viel berechnen .In diesem Projekte erlangte ich Einblick in die verschiedenen Material-Schichten, die dieses Gerät zum Funktionieren bringen. Mit einer Tastatur kann man schreiben, ich habe sie jedoch in ein Grid umgebaut. Daraus entstand eine organische Computerschrift: Ihre Formensprache weich und rund wie die Tasten, aber auf einem strengen Grid aufgebaut. </p>
   </div>
 
   <!-- GALLERY: every image gets one of these classes
