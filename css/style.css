@@ -572,6 +572,21 @@ html{
     margin: 0 auto;
 }
 
+/* video with black bars baked in LEFT and RIGHT, still filling the whole screen:
+   <div class="image-1 cut-sides" style="--keep: 0.72">
+     --keep = how much of the file's width is the actual picture (0.72 = 72%, bars = the rest).
+   The video is made wider than the screen by exactly that much, so the bars fall outside it.
+   Works together with "turned". */
+.image-1.cut-sides{
+    overflow: hidden;
+}
+.image-1.cut-sides video,
+.image-1.cut-sides img{
+    width: calc(100% / var(--keep, 1));
+    margin-left: calc((100% - 100% / var(--keep, 1)) / 2);   /* centred: half sticks out on each side */
+    max-width: none;
+}
+
 /* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
 /* Same 6 columns as the gallery. A paragraph is never wider than 3 of the 6 columns
    and sits in the middle of the page (3 columns can't start on a column line when

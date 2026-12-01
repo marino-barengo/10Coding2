@@ -46,8 +46,9 @@
          video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
          (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
     <!-- "turned": rotated by --turn, still fills the whole screen (the background around the book stays) -->
-    <div class="image-1 turned" style="--turn: 180deg">
-    <video src="data/MarinoBarengo-NESW-1.mp4" autoplay muted loop playsinline></video>
+    <!-- "cut-sides": the file has black bars left and right, --keep = the share that is picture (1826 of 1920 px) -->
+    <div class="image-1 turned cut-sides" style="--turn: 180deg; --keep: 0.945">
+    <video src="data/MarinoBarengo-NESW-5.mp4" autoplay muted loop playsinline></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -61,8 +62,8 @@
       <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
            data-de = the German version (leave it out if it is the same) -->
       <div class="project-facts">
-        <span data-de="KATEGORIE">EDITORIAL</span>
-        <span data-de="JAHR">2026</span>
+        <span>EDITORIAL</span>
+        <span>2026</span>
       </div>
       <p lang="en">London is huge. To keep the city from descending into chaos, it needs a system that creates order and ensures that goods and post reach their destinations. As the name suggests, this system is based on postcodes. They divide the city into geographical areas and work like a coordinate system, giving every address its fixed place. Through my work, I show that behind this seemingly rigid system lies a world of lively and diverse places. The map organises the city, but a closer look at the shops reveals what makes these places unique.</p>
       <p lang="de">London ist riesig. Damit die Stadt nicht im Chaos versinkt, braucht es ein System, das Ordnung schafft und dafür sorgt, dass Waren und Post ihr Ziel erreichen. Londons Postleitzahlen waren in diesem Projekt mein Leitmotiv. Sie teilen die Stadt in Himmelsrichtungen auf und funktionieren wie ein Koordinatensystem, in dem jede Adresse einen festen Platz hat. Mit meiner Arbeit zeige ich, dass auch hinter einem scheinbar starren System sehr verschiedene, lebendige Orte stehen. Die Karte ordnet die Stadt, aber der Blick verweist ins Innere der Läden und zeigt wie sie wirklich funktionieren.</p>
