@@ -22,32 +22,45 @@
                 </span>
             </summary>
             <ul class="dropdown-list">
-                <li><a href="cancerous.html">CANCEROUS</a></li>
-                <li><a href="toutbouge.html">TOUT BOUGE</a></li>
-                <li><a href="cmy.html">CMY</a></li>
-                <li><a href="trafficjam.html">TRAFFIC JAM</a></li>
-                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a></li>
-                <li><a href="timelessdesign.html">TIMELESS DESIGN</a></li>
-                <li><a href="nokia3410.html">NOKIA 3410</a></li>
-                <li><a href="fanfare.html">FANFARE</a></li>
-                <li><a href="organicmatter.html">ORGANIC MATTER</a></li>
-                <li><a href="experimental.html">???</a></li>
+                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a> <span class="year">2026</span></li>
+                <li><a href="fanfare.html">FANFARE</a> <span class="year">2026</span></li>
+                <li><a href="cancerous.html">CANCEROUS</a> <span class="year">2026</span></li>
+                <li><a href="toutbouge.html">TOUT BOUGE</a> <span class="year">2026</span></li>
+                <li><a href="trafficjam.html">TRAFFIC JAM</a> <span class="year">2025</span></li>
+                <li><a href="cmy.html">CMY</a> <span class="year">2025</span></li>
+                <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
+                <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
+                <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
+                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
             </ul>
+
+
         </details>
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="FANFARE"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
+    <!-- FIRST VIDEO: full screen, shown complete ("whole"). "muted" = no sound -->
+    <div class="image-1 whole">
+      <video src="data/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" autoplay muted loop playsinline></video>
+    </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
   <div class="project-text">
-    <p lang="en">Short text about the project. Paste your text here.</p>
-    <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
+    <!-- CAPTION: one short sentence about the project -->
+    <p class="project-caption" lang="en">Typographic experiments for the HSLU master's concerts, where letters dance to their own melody.</p>
+    <p class="project-caption" lang="de">Typografische Experimente für die Masterkonzerte der Hochschule Luzern – Musik, bei der die Buchstaben zu ihrer eigenen Melodie tanzen.</p>
+
+    <div class="project-body">
+      <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
+           data-de = the German version (leave it out if it is the same) -->
+      <div class="project-facts">
+        <span data-de="KATEGORIE">POSTER</span>
+        <span data-de="JAHR">2026</span>
+      </div>
+      <p lang="en">Music is pure gold: sounds and rhythms activate our brain, trigger emotions and directly affect out motor skills, our heartbeat and our nervous system. In collaboration with the Lucerne School of Music (HSLU), various experiments were created to promote the master’s graduation concerts visually. Dancing to music is as natural as a brass instrument beginning to vibrate when a note is played. In the same way, the letter dance too, each to its own melody.</p>
+      <p lang="de">Musik ist Gold wert: Klänge und Rhythmen aktivieren unser Gehirn, lösen Emotionen aus und wirken sich direkt auf unsere Motorik, den Herzschlag und das Nervensystem aus. In Kooperation mit der Luzerner Hochschule für Musik entstanden verschiedene Experimente, um visuell für die Masterabschlusskonzerte zu werben. Zur Musik zu tanzen ist so natürlich, wie ein Blechinstrument bei einem Ton zu vibrieren beginnt. So tanzen auch die Buchstaben, jeweils zu ihrer eigenen Melodie. </p>
+    </div>
   </div>
 
   <!-- GALLERY: every image gets one of these classes
@@ -57,11 +70,28 @@
        Rows simply follow the order below.
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
+  <!-- (all videos have "muted": no sound) -->
   <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
+    <!-- three next to each other: 2 + 2 + 2 columns -->
+    <video class="third" src="data/Ex3_Barengo_Marino_05.mp4" autoplay muted loop playsinline></video>
+    <video class="third" src="data/Ex3_Barengo_Marino_03.mp4" autoplay muted loop playsinline></video>
+    <video class="third" src="data/Ex3_Barengo_Marino_02.mp4" autoplay muted loop playsinline></video>
+
+    <!-- the colour versions: 3 x 4 on columns 2-5 (like "single"), 10px apart -->
+    <div class="single video-grid">
+      <video src="data/Barengo_Marino_UEBA_01.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_04.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_03.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_05.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_12.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_15.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_08.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_14.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_16.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_10.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_07.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_17.mp4" autoplay muted loop playsinline></video>
+    </div>
   </div>
 
 

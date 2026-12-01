@@ -10,17 +10,13 @@
   <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
   <style>
     /* The page never scrolls - we only listen to the mouse wheel.
-       The pink grid is drawn with two repeating lines (one across, one down). */
+       (The boxes still sit on an invisible grid of --cell sized cells.) */
     body {
       --cell: 30px; /* JavaScript updates this to fit the screen */
       margin: 0;
       height: 100vh;
       overflow: hidden;
       background-color: #fff;
-      background-image:
-        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
-      background-size: var(--cell) var(--cell);
     }
 
     /* Every box starts at the top-left corner; JavaScript moves it into place */
@@ -46,7 +42,7 @@
 
     /* Scrollbar on the right: drag the handle (or click the track) to move
        through the frames at any speed - it has no speed limit. */
-    /* CAPTION above the big preview (text from the IMAGES list in the script below) */
+    /* CAPTION of the big preview, in the empty field inside the L (text from the IMAGES list in the script below) */
     .preview-caption {
       position: absolute;
       left: 0;
@@ -54,9 +50,11 @@
       z-index: 9;                  /* above the pictures, below the nav */
       font-family: Helvetica, sans-serif;
       font-size: 13px;
-      line-height: 15px;
+      line-height: 18px;           /* same as the project texts */
+      text-align: right;
+      white-space: pre;            /* one line each: category, name, year */
+      padding-right: 10px;         /* a little space before the last box of the bottom row */
       color: black;
-      white-space: nowrap;
       pointer-events: none;
       opacity: 0;
     }
@@ -96,17 +94,19 @@
         <details class="dropdown">
             <summary data-de="PROJEKTE">PROJECTS</summary>
             <ul class="dropdown-list">
-                <li><a href="cancerous.html">CANCEROUS</a></li>
-                <li><a href="toutbouge.html">TOUT BOUGE</a></li>
-                <li><a href="cmy.html">CMY</a></li>
-                <li><a href="trafficjam.html">TRAFFIC JAM</a></li>
-                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a></li>
-                <li><a href="timelessdesign.html">TIMELESS DESIGN</a></li>
-                <li><a href="nokia3410.html">NOKIA 3410</a></li>
-                <li><a href="fanfare.html">FANFARE</a></li>
-                <li><a href="organicmatter.html">ORGANIC MATTER</a></li>
-                <li><a href="experimental.html">???</a></li>
+                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a> <span class="year">2026</span></li>
+                <li><a href="fanfare.html">FANFARE</a> <span class="year">2026</span></li>
+                <li><a href="cancerous.html">CANCEROUS</a> <span class="year">2026</span></li>
+                <li><a href="toutbouge.html">TOUT BOUGE</a> <span class="year">2026</span></li>
+                <li><a href="trafficjam.html">TRAFFIC JAM</a> <span class="year">2025</span></li>
+                <li><a href="cmy.html">CMY</a> <span class="year">2025</span></li>
+                <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
+                <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
+                <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
+                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
             </ul>
+
+
         </details>
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
@@ -139,105 +139,139 @@
     // and then right along the bottom - towards the big preview.
     const L_LEFT = 3;    // column of the L's upright line
     const L_TOP = 2;     // row where the upright line starts
-    const L_HEIGHT = 12; // length of the upright line, in cells
+    const L_MIN_HEIGHT = 12; // shortest the upright line gets, in cells (a normal desktop screen)
+    const L_BOTTOM_GAP = 3;  // rows left free below the bottom line (towards the screen's bottom edge)
     const L_WIDTH = 12;  // length of the bottom line, in cells
     const L_GAP = 2;     // distance from one box to the next, in cells (2 = one empty cell between)
+
+    // THE BIG PREVIEW: an area the picture fits into without cropping, centred on PREVIEW_CENTRE.
+    // Upright pictures fill its height, wide ones its width (up to PREVIEW_W cells),
+    // so wide pictures use more cells - spreading out to both sides.
+    // It never overlaps the small boxes: it starts at least PREVIEW_GAP after the last one.
+    const PREVIEW_GAP = 1;                           // empty cells between the last small box and the preview (1 cell = 50px)
+    const PREVIEW_RIGHT = 29;                        // furthest right it may end (1 cell before the screen edge)
+    const PREVIEW_CENTRE = 22.25;                    // the column the preview is centred on (if there's room)
+    const PREVIEW_MIN_H = 12;                        // its height on a normal screen (cells)
+    const PREVIEW_MAX_SHAPE = 2;                     // on tall screens it grows up to 2x as tall as wide
 
     // (not called "top"/"left": the browser already uses those names)
     const lLeft = L_LEFT;
     const lTop = L_TOP;
-    const lBottom = L_TOP + L_HEIGHT;
     const lRight = L_LEFT + L_WIDTH;
-
-    spots.push({ col: lLeft, row: -3, w: 1, h: 1 }); // start: hidden above the top of the L
-
-    for (let r = lTop; r <= lBottom; r += L_GAP) spots.push({ col: lLeft, row: r, w: 1, h: 1 }); // upright line, top -> bottom (incl. the corner)
-    for (let c = lLeft + L_GAP; c <= lRight; c += L_GAP) spots.push({ col: c, row: lBottom, w: 1, h: 1 }); // bottom line, left -> right
-
-    // The big preview and the end spot STAND ON THE SAME LINE as the bottom row of the L
-    // (their bottom edge = the bottom edge of the small squares).
-    const BASELINE = lBottom + 1; // the line the bottom row stands on
-    // THE BIG PREVIEW: an area the picture fits into without cropping, centred on PREVIEW_CENTRE.
-    // Upright pictures fill its height (12 cells), wide ones its width (up to PREVIEW_W cells),
-    // so wide pictures use more cells - spreading out to both sides.
-    // It never overlaps the small boxes: it starts at least PREVIEW_GAP after the last one.
-    const PREVIEW_GAP = 1;                           // empty cells between the last small box and the preview (1 cell = 50px)
     const PREVIEW_LEFT = lRight + 1 + PREVIEW_GAP;   // furthest left it may start (column 17)
-    const PREVIEW_RIGHT = 29;                        // furthest right it may end (1 cell before the screen edge)
     const PREVIEW_W = PREVIEW_RIGHT - PREVIEW_LEFT;  // widest a picture can get (12 cells)
-    const PREVIEW_H = 12;                            // tallest a picture can get (cells)
-    const PREVIEW_CENTRE = 22.25;                    // the column the preview is centred on (if there's room)
-    spots.push({ col: PREVIEW_LEFT, row: BASELINE - PREVIEW_H, w: PREVIEW_W, h: PREVIEW_H, centre: PREVIEW_CENTRE, minLeft: PREVIEW_LEFT, maxRight: PREVIEW_RIGHT }); // the big preview
-    spots.push({ col: 32, row: BASELINE - 24, w: 18, h: 24 }); // end: off the right edge
 
     // WIGGLE: while you scroll, the beginning of the path (the upright line of the L)
     // sways from side to side - stronger at the top, calm at the corner.
     const WIGGLE = 0.5;          // how far the boxes sway, in grid cells (0 = off)
     const WIGGLE_PACE = 0.008;   // how fast they sway (higher = more nervous)
     const WIGGLE_KICK = 2;       // how quickly a little scrolling already gives the full sway
-    const WIGGLE_SPOTS = L_HEIGHT / L_GAP + 1; // how many spots from the start wiggle (= the upright line)
 
-    const COUNT = spots.length; // one box per spot
+    // These depend on the screen's shape, so they're worked out in buildPath():
+    let L_HEIGHT;     // length of the upright line
+    let WIGGLE_SPOTS; // how many spots from the start wiggle (= the upright line)
+    let COUNT;        // one box per spot
+
+    // THE PATH FITS THE SCREEN: the grid is always 30 cells wide, so the narrower the
+    // screen, the more rows fit in its height. The upright line then gets LONGER, down to
+    // L_BOTTOM_GAP rows above the bottom edge, and the preview gets taller -
+    // the smaller the screen, the longer the path.
+    function buildPath() {
+      const rows = innerHeight / (innerWidth / GRID_COLUMNS);   // how many cells fit in the height
+      const room = Math.floor(rows) - L_BOTTOM_GAP - L_TOP;      // longest the upright line can be
+      L_HEIGHT = Math.max(L_MIN_HEIGHT, room - (room % L_GAP));  // a multiple of L_GAP, so the corner gets a box
+      const lBottom = L_TOP + L_HEIGHT;
+      const BASELINE = lBottom + 1; // the line the bottom row, the preview and the end stand on
+      const previewH = Math.max(PREVIEW_MIN_H, Math.min(BASELINE - L_TOP, PREVIEW_W * PREVIEW_MAX_SHAPE));
+
+      spots.length = 0;
+      spots.push({ col: lLeft, row: -3, w: 1, h: 1 }); // start: hidden above the top of the L
+      for (let r = lTop; r <= lBottom; r += L_GAP) spots.push({ col: lLeft, row: r, w: 1, h: 1 }); // upright line, top -> bottom (incl. the corner)
+      for (let c = lLeft + L_GAP; c <= lRight; c += L_GAP) spots.push({ col: c, row: lBottom, w: 1, h: 1 }); // bottom line, left -> right
+      spots.push({ col: PREVIEW_LEFT, row: BASELINE - previewH, w: PREVIEW_W, h: previewH, centre: PREVIEW_CENTRE, minLeft: PREVIEW_LEFT, maxRight: PREVIEW_RIGHT }); // the big preview
+      spots.push({ col: 32, row: BASELINE - previewH * 2, w: previewH * 1.5, h: previewH * 2 }); // end: off the right edge
+
+      WIGGLE_SPOTS = L_HEIGHT / L_GAP + 1;
+      COUNT = spots.length;
+    }
+    buildPath();
     const TOTAL = 100;          // how many frames the gallery has in total
 
     // IMAGES: which frame shows which picture, and which page it opens when clicked.
-    //   frame number: { src: image file, link: project page, text: description, textDe: German }
+    //   frame number: { src: image file, link: project page, text: first caption line, textDe: German }
     // Leave out "link" if the image should not be clickable.
-    // "text" is shown above the image while it's in the big preview (leave it out = no text).
-    // "textDe" is the German version (shown when DE is chosen top right; without it, "text" is used).
+    // While an image is in the big preview, a caption shows next to it (3 lines):
+    //   1. "text" - or, without it, the project's category (PROJECT_INFO below)
+    //   2. the project's name     3. its year
+    // "textDe" is the German version of "text" (shown when DE is chosen top right).
     // Every frame that is NOT listed here stays a coloured box.
     // Frame 0 is the one in the big preview when the page opens.
     const IMAGES = {
-      0:  { src: 'data/ToutBouge01.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      6:  { src: 'data/ToutBouge02.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      12: { src: 'data/ToutBouge03.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      18: { src: 'data/ToutBouge04.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      24: { src: 'data/ToutBouge05.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      30: { src: 'data/ToutBouge06.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      42: { src: 'data/Layout35.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      48: { src: 'data/Layout36.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      33: { src: 'data/toutbougeclose09.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      66: { src: 'data/toutbougeclose03.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
-      60: { src: 'data/sqpiral.webp',          link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      0:  { src: 'data/ToutBouge01.webp', link: 'toutbouge.html', text: 'EXPERIMENT' },
+      6:  { src: 'data/ToutBouge02.webp', link: 'toutbouge.html' },
+      12: { src: 'data/ToutBouge03.webp', link: 'toutbouge.html' },
+      18: { src: 'data/ToutBouge04.webp', link: 'toutbouge.html' },
+      24: { src: 'data/ToutBouge05.webp', link: 'toutbouge.html' },
+      30: { src: 'data/ToutBouge06.webp', link: 'toutbouge.html' },
+      36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html' },
+      42: { src: 'data/Layout35.webp', link: 'toutbouge.html' },
+      48: { src: 'data/Layout36.webp', link: 'toutbouge.html' },
+      33: { src: 'data/toutbougeclose09.webp', link: 'toutbouge.html' },
+      66: { src: 'data/toutbougeclose03.webp', link: 'toutbouge.html' },
+      60: { src: 'data/sqpiral.webp',          link: 'toutbouge.html' },
       // CANCEROUS - spread in between
-      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html', text: 'CANCEROUS' },
-      15: { src: 'data/cancerous11.webp', link: 'cancerous.html', text: 'CANCEROUS' },
-      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html', text: 'CANCEROUS' },
-      40: { src: 'data/cancerous18.webp', link: 'cancerous.html', text: 'CANCEROUS' },
+      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html' },
+      15: { src: 'data/cancerous11.webp', link: 'cancerous.html' },
+      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html' },
+      40: { src: 'data/cancerous18.webp', link: 'cancerous.html' },
       // NEVER EAT SOGGY WAFFLES
-      9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
-      45: { src: 'data/NESW06.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
-      63: { src: 'data/NESW13.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
-      72: { src: 'data/NESW02.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
+      9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html' },
+      45: { src: 'data/NESW06.webp', link: 'nevereatsoggywaffles.html' },
+      63: { src: 'data/NESW13.webp', link: 'nevereatsoggywaffles.html' },
+      72: { src: 'data/NESW02.webp', link: 'nevereatsoggywaffles.html' },
       // ORGANIC MATTER
-      21: { src: 'data/Plastic.webp',  link: 'organicmatter.html', text: 'ORGANIC MATTER' },
-      57: { src: 'data/Plastic5.webp', link: 'organicmatter.html', text: 'ORGANIC MATTER' },
+      21: { src: 'data/Plastic.webp',  link: 'organicmatter.html' },
+      57: { src: 'data/Plastic5.webp', link: 'organicmatter.html' },
       // NOKIA 3410
-      51: { src: 'data/FontGrid.svg',      link: 'nokia3410.html', text: 'NOKIA 3410' },
-      69: { src: 'data/Nokia_Color_8.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
-      78: { src: 'data/Nokia_Color_6.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
-      90: { src: 'data/Nokia_Color_1.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
-      96: { src: 'data/Nokia_Color_4.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
-      98: { src: 'data/Nokia_Color_5.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
-      81: { src: 'data/sqpiral-landscape.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      51: { src: 'data/FontGrid.svg',      link: 'nokia3410.html' },
+      69: { src: 'data/Nokia_Color_8.svg', link: 'nokia3410.html' },
+      78: { src: 'data/Nokia_Color_6.svg', link: 'nokia3410.html' },
+      90: { src: 'data/Nokia_Color_1.svg', link: 'nokia3410.html' },
+      96: { src: 'data/Nokia_Color_4.svg', link: 'nokia3410.html' },
+      98: { src: 'data/Nokia_Color_5.svg', link: 'nokia3410.html' },
+      81: { src: 'data/sqpiral-landscape.webp', link: 'toutbouge.html' },
       // CMY
-      3:  { src: 'data/cmyOffset01.webp', link: 'cmy.html', text: 'CMY' },
-      39: { src: 'data/cmyOffset02.webp', link: 'cmy.html', text: 'CMY' },
-      75: { src: 'data/cmyOffset03.webp', link: 'cmy.html', text: 'CMY' },
+      3:  { src: 'data/cmyOffset01.webp', link: 'cmy.html' },
+      39: { src: 'data/cmyOffset02.webp', link: 'cmy.html' },
+      75: { src: 'data/cmyOffset03.webp', link: 'cmy.html' },
       // ???
-      13: { src: 'data/Entwurf1.webp',                     link: 'experimental.html', text: '???' },
-      25: { src: 'data/Plattencoverback.webp',             link: 'experimental.html', text: '???' },
-      54: { src: 'data/Entwurf2.webp',                     link: 'experimental.html', text: '???' },
-      84: { src: 'data/entwurf4.webp',                     link: 'experimental.html', text: '???' },
-      87: { src: 'data/Vinyl Record PSD MockUp.webp',      link: 'experimental.html', text: '???' },
-      93: { src: 'data/FlamingoLily.webp',                 link: 'experimental.html', text: '???' },
+      13: { src: 'data/Entwurf1.webp',                     link: 'experimental.html' },
+      25: { src: 'data/Plattencoverback.webp',             link: 'experimental.html' },
+      54: { src: 'data/Entwurf2.webp',                     link: 'experimental.html' },
+      84: { src: 'data/entwurf4.webp',                     link: 'experimental.html' },
+      87: { src: 'data/Vinyl Record PSD MockUp.webp',      link: 'experimental.html' },
+      93: { src: 'data/FlamingoLily.webp',                 link: 'experimental.html' },
     };
 
-    // CAPTION: the description of the picture in the big preview.
-    // It sits just above the picture's top left corner and flickers in when the
-    // gallery stops; while the gallery moves it's hidden.
-    const CAPTION_GAP = 8; // px between the caption and the picture
+    // PROJECT_INFO: name, year and category of each project, for the caption.
+    // categoryDe = German category (leave it out if it's the same). Empty category = no first line.
+    const PROJECT_INFO = {
+      'nevereatsoggywaffles.html': { name: 'NEVER EAT SOGGY WAFFLES', year: '2026', category: 'EDITORIAL' },
+      'fanfare.html':              { name: 'FANFARE',                 year: '2026', category: 'POSTER' },
+      'cancerous.html':            { name: 'CANCEROUS',               year: '2026', category: 'EDITORIAL' },
+      'toutbouge.html':            { name: 'TOUT BOUGE',              year: '2026', category: 'EDITORIAL' },
+      'trafficjam.html':           { name: 'TRAFFIC JAM',             year: '2025', category: '' },
+      'cmy.html':                  { name: 'CMY',                     year: '2025', category: '' },
+      'organicmatter.html':        { name: 'ORGANIC MATTER',          year: '2025', category: '' },
+      'timelessdesign.html':       { name: 'TIMELESS DESIGN',         year: '2024', category: '' },
+      'nokia3410.html':            { name: 'NOKIA 3410',              year: '2024', category: '' },
+      'experimental.html':         { name: '???',                     year: '2023–2026', category: '' },
+    };
+
+    // CAPTION: 3 small right-aligned lines just left of the big preview, hanging above the
+    // bottom row (like the technical data on the project pages).
+    // It flickers in when the gallery stops; while the gallery moves it's hidden.
+    const CAPTION_ABOVE = 3; // its last line ends this many cells above the bottom row
     const caption = document.createElement('div');
     caption.className = 'preview-caption';
     document.body.appendChild(caption);
@@ -247,7 +281,9 @@
       const preview = boxes.find((b) => b.frame === Math.round(current) + 1);
       const image = preview && IMAGES[preview.frame];
       const lang = document.documentElement.dataset.lang;
-      const text = image && ((lang === 'de' && image.textDe) || image.text);
+      const info = image && PROJECT_INFO[image.link];
+      const first = image && ((lang === 'de' && (image.textDe || (!image.text && info && info.categoryDe))) || image.text || (info && info.category));
+      const text = image && [first, info && info.name, info && info.year].filter(Boolean).join('\n');
       const resting = speed < 0.05; // the gallery (almost) stands still
 
       if (!text || !resting) {
@@ -263,7 +299,10 @@
         caption.offsetWidth; // restart the flicker
       }
       caption.classList.add('shown');
-      caption.style.transform = `translate(${preview.x}px, ${preview.y - CAPTION_GAP}px) translateY(-100%)`;
+      // right edge = left edge of the last box in the bottom row; bottom = CAPTION_ABOVE cells above that row
+      const lastSmall = spots[COUNT - 3];
+      caption.style.transform =
+        `translate(${lastSmall.col * CELL}px, ${(lastSmall.row - CAPTION_ABOVE) * CELL}px) translate(-100%, -100%)`;
     }
 
     // Load all images right away, so they don't flicker in while scrolling,
@@ -302,7 +341,9 @@
     // 2. Create the colored boxes (these replace the photos).
     //    There are only COUNT boxes; they get reused for all TOTAL frames.
     const boxes = [];
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < COUNT; i++) addBox();
+
+    function addBox() {
       const el = document.createElement('div');
       el.className = 'box';
       document.body.appendChild(el);
@@ -324,6 +365,7 @@
           target = limit(box.frame - 1);
         }
       });
+      return box;
     }
 
     // Which frame (0 to TOTAL-1) box i shows on a given lap
@@ -524,10 +566,23 @@
       requestAnimationFrame(animate);
     }
 
-    // Keep the grid the same number of cells wide when the window resizes
+    // Keep the grid the same number of cells wide when the window resizes,
+    // and fit the path to the new screen shape (longer or shorter upright line)
     function resize() {
       CELL = innerWidth / GRID_COLUMNS;
       document.body.style.setProperty('--cell', CELL + 'px');
+
+      const beforeHeight = L_HEIGHT;
+      buildPath();
+      if (L_HEIGHT === beforeHeight) return;
+      // more spots: add boxes (already visible) | fewer: remove the extra ones
+      while (boxes.length < COUNT) addBox().el.classList.add('shown');
+      while (boxes.length > COUNT) boxes.pop().el.remove();
+      // every box works out its frame again and jumps straight into place
+      boxes.forEach((box) => {
+        box.lap = null;
+        box.frame = null;
+      });
     }
     addEventListener('resize', resize);
     resize();

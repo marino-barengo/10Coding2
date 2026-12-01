@@ -29,7 +29,8 @@ if (swapNew) {
 // Raising THRESHOLD makes more holes -> the image falls apart.
 
 const DISSOLVE = {
-  MODE: 'pixel', // 'pixel' = pixelated | 'blur' = soft blur (strength in style.css: --blur) | 'grain' = crumble into specks
+  MODE: 'bright', // 'bright' = overexposed, as if light shines on it | 'pixel' = pixelated | 'blur' = soft blur (strength in style.css: --blur) | 'grain' = crumble into specks
+  BRIGHT_STEPS: [0.35, 0.7, 1], // exposure per step (0 = normal, 1 = strong): the last one = how bright it gets (strength in style.css: "BRIGHT")
   PIXEL_STEPS: [4, 8, 14, 20], // pixel block size per step (px): the last one = how coarse it gets
   GRAIN: 0.55, // size of the grain: higher = finer specks (photocopy), lower = coarser (screen print)
   STEPS: [0.2, 0.32, 0.42, 0.5, 0.56, 0.6], // threshold per step: the last one = how much is left
@@ -140,6 +141,39 @@ const dissolve = (() => {
       reset() {
         stop();
         document.body.classList.remove('pixelated');
+      },
+    };
+  }
+
+  // BRIGHT: the images and videos get overexposed in a few hard steps (BRIGHT_STEPS),
+  // as if a bright light shines on them, so the project names are easy to read. CSS: "BRIGHT" in style.css
+  if (DISSOLVE.MODE === 'bright') {
+    const root = document.documentElement;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const steps = DISSOLVE.BRIGHT_STEPS;
+    let timers = [];
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const level = (v) => root.style.setProperty('--exposure', v);
+    return {
+      in() {
+        stop();
+        const list = calm ? steps.slice(-1) : steps;
+        document.body.classList.add('brightened');
+        list.forEach((v, i) => timers.push(setTimeout(() => level(v), i * DISSOLVE.STEP_TIME)));
+      },
+      out() {
+        stop();
+        const list = [...steps].reverse().slice(1).concat(0);
+        list.forEach((v, i) => timers.push(setTimeout(() => level(v), i * DISSOLVE.STEP_TIME)));
+        timers.push(setTimeout(() => document.body.classList.remove('brightened'), list.length * DISSOLVE.STEP_TIME));
+      },
+      reset() {
+        stop();
+        level(0);
+        document.body.classList.remove('brightened');
       },
     };
   }
@@ -367,6 +401,11 @@ if (dropdown) {
   // remember how INDEX looked, to reset it after the browser's back button
   const originalSummary = summary.innerHTML;
   const originalClass = summary.className;
+
+  // the year next to a project works like its title: a click opens that project
+  list.querySelectorAll('.year').forEach((year) =>
+    year.addEventListener('click', () => year.parentElement.querySelector('a').click())
+  );
 
   // TIMING (milliseconds) - CLOSE_TIME and SLIDE_TIME are at the top of this file
   const HIGHLIGHT_TIME = 250; // how long the box sits on the chosen project before closing

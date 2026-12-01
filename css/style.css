@@ -246,6 +246,20 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
                                    (the space between projects comes from the li: 20px) */
 }
 
+/* the year next to each project (not part of the link, so it never becomes the page title) */
+.dropdown-list .year{
+    margin-left: 6px;
+    color: white;               /* like the titles (turned black on light pages by "difference") */
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;          /* same as the titles, so the rows keep their spacing */
+    cursor: pointer;            /* clickable like the title (js/nav.js passes the click on) */
+}
+/* a project was clicked and flies up as the new title: its year disappears */
+.dropdown-list li.selected .year{
+    visibility: hidden;
+}
+
 /* the chosen project: same box as the current page in the nav */
 .nav .dropdown-list li.selected a{
     background: white;          /* black on white pages because of "difference" */
@@ -296,13 +310,16 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     transform-origin: left;
     animation: grow-x 0.2s steps(3) var(--delay) both;
 }
-.dropdown[open] .dropdown-list li a{
+.dropdown[open] .dropdown-list li a,
+.dropdown[open] .dropdown-list li .year{
     animation: name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both;
 }
 /* hovering a project makes it flicker.
    The flicker-in is listed again (unchanged) so the browser doesn't restart it when the
    mouse leaves - otherwise the name would vanish for the length of its delay. */
-.dropdown[open] .dropdown-list li a:hover{
+/* hovering the title OR its year: both flicker together */
+.dropdown[open] .dropdown-list li:has(a:hover, .year:hover) a,
+.dropdown[open] .dropdown-list li:has(a:hover, .year:hover) .year{
     animation:
         name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both,
         flicker 0.2s steps(1) infinite;
@@ -345,7 +362,8 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 }
 
 /* 1. projects: name, then line */
-.dropdown.closing[open] .dropdown-list li a{
+.dropdown.closing[open] .dropdown-list li a,
+.dropdown.closing[open] .dropdown-list li .year{
     animation: name-flicker-out 0.2s steps(1) var(--close-delay) both;
 }
 .dropdown.closing[open] .dropdown-list li::before{
@@ -524,7 +542,8 @@ body{
     column-gap: 10px;
     padding: 175px 10px 0;
 }
-.project-text p{
+.project-text p,
+.project-body{
     grid-column: 1 / -1;         /* the whole row ... */
     justify-self: center;        /* ... centred in it ... */
     width: 100%;
@@ -533,6 +552,35 @@ body{
     font-family: Helvetica, sans-serif;
     font-size: 13px;
     line-height: 18px;           /* same as the about text */
+}
+/* CAPTION: one sentence above the text, one empty line between them */
+.project-caption{
+    margin-bottom: 18px !important;
+}
+/* a caption BELOW the text (about page): the empty line goes above it instead */
+.project-caption.below{
+    margin-bottom: 0 !important;
+    margin-top: 18px !important;
+}
+/* the text block: the paragraph inside fills it; the technical data hangs on its left */
+.project-body{
+    position: relative;
+}
+.project-body p{
+    max-width: none;
+}
+/* TECHNICAL DATA: right-aligned, just left of the text, starting on its first line */
+.project-facts{
+    position: absolute;
+    top: 0;
+    right: calc(100% + 8px);
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 10px;
+    line-height: 14px;          /* line spacing (Zeilenabstand) */
+    padding-top: 2px;           /* first line sits level with the text's first line (its line is 18px) */
 }
 
 /* ---------- GALLERY ---------- */
@@ -602,6 +650,25 @@ body{
     width: 100%;                 /* both fill their half exactly */
     object-fit: cover;           /* if the screen height limits it: crop, don't squash */
 }
+/* three next to each other: 2 + 2 + 2 columns */
+.gallery .third{
+    grid-column: span 2;
+    width: 100%;
+    object-fit: cover;
+}
+/* a grid of videos inside one row (fanfare.html): 3 per row, 10px apart, all the same shape */
+.gallery .video-grid{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+.gallery .video-grid video{
+    width: 100%;
+    max-height: none;
+    aspect-ratio: 9 / 16;        /* portrait, like the videos */
+    object-fit: cover;
+}
+
 /* a pair cropped to the same format, so both are exactly the same height */
 .gallery .same-shape{
     aspect-ratio: 3 / 4;
@@ -693,6 +760,23 @@ body.blurred .gallery > *,
 body.blurred .box,
 body.blurred .about{
     filter: blur(var(--blur));
+}
+
+/* ---------- BRIGHT / OVEREXPOSED (while the dropdown is open) ---------- */
+/* MODE: 'bright' at the top of js/nav.js. js/nav.js puts "brightened" on <body> and raises
+   --exposure step by step (BRIGHT_STEPS), 0 = normal, 1 = fully blown out:
+     contrast   - the darks get lifted towards grey (like light falling on them)
+     brightness - then everything is pushed up, the lights burn out to white */
+body.brightened .image-1,
+body.brightened .project-text,
+body.brightened .gallery > *,
+body.brightened .box,
+body.brightened .preview-caption,
+body.brightened .about,
+body.brightened .nokia-stage{
+    filter: contrast(calc(1 - 0.55 * var(--exposure, 0)))
+            brightness(calc(1 + 1.8 * var(--exposure, 0)));
+    transition: none;            /* hard steps, no soft fade (the blur's transition would smooth them) */
 }
 
 /* ---------- PIXELATED (while the dropdown is open) ---------- */

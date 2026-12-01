@@ -8,15 +8,19 @@
 (() => {
   // THE ORDER: the same as the dropdown. After the last one comes the first again.
   const PROJECTS = [
+    // 2026
+    'nevereatsoggywaffles.html',
+    'fanfare.html',
     'cancerous.html',
     'toutbouge.html',
-    'cmy.html',
+    // 2025
     'trafficjam.html',
-    'nevereatsoggywaffles.html',
+    'cmy.html',
+    'organicmatter.html',
+    // 2024
     'timelessdesign.html',
     'nokia3410.html',
-    'fanfare.html',
-    'organicmatter.html',
+    // 2023-2026
     'experimental.html',
   ];
   const LABELS = {
