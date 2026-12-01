@@ -3,10 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>???</title>
+    <title>?#@!+/</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
+    <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
+    <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -18,7 +20,7 @@
             <summary class="active">
                 <span class="swap">
                     <span class="swap-old" data-de="PROJEKTE">PROJECTS</span>
-                    <span class="swap-new">???</span>
+                    <span class="swap-new">?#@!+/</span>
                 </span>
             </summary>
             <ul class="dropdown-list">
@@ -31,7 +33,7 @@
                 <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
-                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
+                <li><a href="experimental.html">?#@!+/</a> <span class="year">2023–2026</span></li>
             </ul>
 
 
@@ -39,11 +41,10 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="???"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
+    <!-- FIRST IMAGE: full screen (cropped to fill it; add "whole" to the class to show it complete) -->
+    <div class="image-1">
+      <img src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
+    </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
@@ -56,8 +57,8 @@
       <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
            data-de = the German version (leave it out if it is the same) -->
       <div class="project-facts">
-        <span data-de="KATEGORIE">CATEGORY</span>
-        <span data-de="JAHR">YEAR</span>
+        <span>EXPERIMENT</span>
+        <span>2023–2026</span>
       </div>
       <p lang="en">Short text about the project. Paste your text here.</p>
       <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
@@ -72,10 +73,15 @@
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
+    <!-- pairs: always a dark and a light experiment next to each other -->
+    <img class="half" src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
+    <img class="half" src="data/Entwurf-12.19.webp" alt="?#@!+/ - experiment">
+    <img class="half" src="data/drafts08.webp" alt="?#@!+/ - experiment">
+    <img class="half" src="data/drafts01.webp" alt="?#@!+/ - hand">
+    <img class="half" src="data/Entwurf-06.00.webp" alt="?#@!+/ - experiment">
+    <img class="half" src="data/drafts14.webp" alt="?#@!+/ - experiment">
+    <img class="half" src="data/drafts03.webp" alt="?#@!+/ - Hand in Hand">
+    <img class="half" src="data/drafts12.webp" alt="?#@!+/ - experiment">
   </div>
 
 

@@ -436,10 +436,46 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 html{
     background: white;      /* a real background colour the nav can blend with */
+    overflow-x: clip;       /* no scrolling left / right: whatever sticks out at the sides is cut off
+                               ("clip", not "hidden" - that would break the sticky Nokia animation) */
 }
 
 body{
     margin: 0;              /* removes the browser's default 8px border around the page */
+    overflow-x: clip;
+}
+
+/* ---------- SCROLLBAR (every page) ---------- */
+/* Only a small bar that shows where you are on the page (no line, no outline), 11px wide,
+   blended with "difference" like the nav, so it inverts whatever is behind it
+   (black on white, light on dark images).
+   The browser's own scrollbar can't blend, so it's hidden and the page draws its own:
+   js/scrollbar.js on every page, the home page has its own (same class, own script). */
+html{
+    scrollbar-width: none;               /* hide the browser's scrollbar (Firefox) */
+}
+::-webkit-scrollbar{
+    display: none;                       /* ... (Chrome, Safari) */
+}
+.scrollbar{
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 11px;
+    height: 100vh;
+    z-index: 1000;
+    mix-blend-mode: difference;          /* like the nav */
+    background: transparent;             /* invisible: only the bar inside shows (still clickable) */
+    cursor: pointer;
+    touch-action: none;
+}
+.scrollbar .thumb{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 60px;
+    background: white;                   /* the bar (white + difference = inverted) */
 }
 
 .image-1{
@@ -468,7 +504,12 @@ body{
    <div class="image-1 turned" style="--turn: 180deg"> */
 .image-1.turned img,
 .image-1.turned video{
-    transform: rotate(var(--turn, 0deg));
+    /* --shift: moves it sideways (e.g. 3.7% = to the right), to centre what's in it
+       --zoom: a little bigger, so the shift leaves no empty edge (at least 1 + 2 x shift) */
+    transform: translateX(var(--shift, 0)) rotate(var(--turn, 0deg)) scale(var(--zoom, 1));
+    /* --crop-y: which part of the height stays visible when it's cropped (50% = the middle).
+       Turned 180deg it works upside down: a HIGHER value shows more at the TOP of the screen */
+    object-position: 50% var(--crop-y, 50%);
 }
 
 /* first image / video turned by 90° and STILL filling the whole screen:
@@ -650,6 +691,22 @@ body{
     width: 100%;                 /* both fill their half exactly */
     object-fit: cover;           /* if the screen height limits it: crop, don't squash */
 }
+/* STEPS (timelessdesign.html): three images close together, 10px apart, like a staircase -
+   one at the top left (3 of 6 columns), two next to each other underneath (3 + 3) */
+.gallery .steps{
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.gallery .steps img{
+    width: 100%;
+    max-height: none;
+}
+.gallery .steps .top-left{ grid-column: 1; grid-row: 1; }
+.gallery .steps .bottom-left{ grid-column: 1; grid-row: 2; }
+.gallery .steps .bottom-right{ grid-column: 2; grid-row: 2; }
+
 /* three next to each other: 2 + 2 + 2 columns */
 .gallery .third{
     grid-column: span 2;
@@ -834,7 +891,7 @@ body.pixelated .nokia-stage{
 
 /* PAGE SLIDE (js/nav.js): until the new page starts sliding in, keep it hidden
    (otherwise it flashes in its final spot for a moment). The nav stays visible. */
-html.page-entering body > :not(.nav):not(.lang-toggle){
+html.page-entering body > :not(.nav):not(.lang-toggle):not(.sound-toggle){
     visibility: hidden !important;   /* !important: the boxes on HOME set their own visibility */
 }
 
@@ -854,22 +911,29 @@ html.page-entering body > :not(.nav):not(.lang-toggle){
 .lang-toggle{
     view-transition-name: lang-toggle;
 }
+.sound-toggle{
+    view-transition-name: sound-toggle;
+}
 /* ...and keeps its "difference" look while the pages slide underneath */
 ::view-transition-group(site-nav),
-::view-transition-group(lang-toggle){
+::view-transition-group(lang-toggle),
+::view-transition-group(sound-toggle){
     animation: none;
     mix-blend-mode: difference;
 }
 ::view-transition-image-pair(site-nav),
-::view-transition-image-pair(lang-toggle){
+::view-transition-image-pair(lang-toggle),
+::view-transition-image-pair(sound-toggle){
     isolation: auto;
 }
 ::view-transition-old(site-nav),
-::view-transition-old(lang-toggle){
+::view-transition-old(lang-toggle),
+::view-transition-old(sound-toggle){
     display: none;              /* only the new nav, no cross-fade */
 }
 ::view-transition-new(site-nav),
-::view-transition-new(lang-toggle){
+::view-transition-new(lang-toggle),
+::view-transition-new(sound-toggle){
     animation: none;
 }
 
@@ -896,9 +960,9 @@ html.page-entering body > :not(.nav):not(.lang-toggle){
     70%  { opacity: 0.2; }
     85%, 100% { opacity: 1; }
 }
-/* HOME <-> ABOUT (either direction) */
-html:active-view-transition-type(from-right, from-left)::view-transition-old(root){ animation-name: page-flicker-out; }
-html:active-view-transition-type(from-right, from-left)::view-transition-new(root){ animation-name: page-flicker-in; }
+/* every page change (HOME / ABOUT, dropdown, PREVIOUS / NEXT, pictures on home, back button) */
+html:active-view-transition-type(from-right, from-left, from-next, from-prev, from-any, flicker)::view-transition-old(root){ animation-name: page-flicker-out; }
+html:active-view-transition-type(from-right, from-left, from-next, from-prev, from-any, flicker)::view-transition-new(root){ animation-name: page-flicker-in; }
 
 /* "reduce motion" switched on in the system: no flicker */
 @media (prefers-reduced-motion: reduce){
@@ -946,6 +1010,35 @@ html[data-lang="de"] body [lang="en"]{
     animation: flicker 0.2s steps(1) infinite;
 }
 
+/* ---------- SOUND TOGGLE (js/glitch-sound.js) ---------- */
+/* SOUND / MUTE: top left, same height and look as the nav and the EN / DE toggle */
+.sound-toggle{
+    position: fixed;
+    top: 15px;                  /* same as the nav */
+    left: 10px;                 /* same as the page edge */
+    z-index: 10;
+    mix-blend-mode: difference;
+    display: flex;
+    gap: 4px;
+}
+.sound-toggle button{
+    all: unset;
+    cursor: pointer;
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;
+}
+.sound-toggle button.active{
+    background: white;
+    color: black;
+    cursor: default;
+}
+.sound-toggle button:not(.active):hover{
+    animation: flicker 0.2s steps(1) infinite;
+}
+
 /* ---------- TYPE TESTER (nokia3410.html) ---------- */
 /* Your own typeface. font-display: swap = show text right away, switch to BLURINO once loaded */
 @font-face{
@@ -990,9 +1083,10 @@ html[data-lang="de"] body [lang="en"]{
 
 /* the font size slider: top left corner, same height and look as the nav */
 .size-control{
-    position: fixed;
-    top: 15px;                   /* same as the nav */
-    left: 10px;                  /* same as the page edge */
+    position: absolute;          /* scrolls away with the page (not sticky) */
+    top: calc(100vh - 15px - 19px); /* at the bottom of the first full screen: 15px from its edge, like the nav at the top */
+    left: 50%;
+    transform: translateX(-50%); /* centred */
     z-index: 10;
     mix-blend-mode: difference;  /* like the nav: inverts whatever is behind it */
     display: flex;
@@ -1005,6 +1099,11 @@ html[data-lang="de"] body [lang="en"]{
     line-height: 15px;
     cursor: pointer;
 }
+/* the size in points next to the slider: fixed width + equal-width digits, so the slider doesn't jump */
+.size-control .size-value{
+    min-width: 4.5em;
+    font-variant-numeric: tabular-nums;
+}
 .size-control input{
     -webkit-appearance: none;
     appearance: none;
@@ -1014,21 +1113,23 @@ html[data-lang="de"] body [lang="en"]{
     background: transparent;
     cursor: pointer;
 }
-/* the line */
+/* the bar: an outlined rectangle, as tall as the handle (which slides inside it) */
 .size-control input::-webkit-slider-runnable-track{
-    height: 1px;
-    background: white;
+    height: 11px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px white;   /* 1px outline, drawn inside so the height stays 11px */
 }
 .size-control input::-moz-range-track{
-    height: 1px;
-    background: white;
+    height: 11px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px white;
 }
 /* the handle: a small square */
 .size-control input::-webkit-slider-thumb{
     -webkit-appearance: none;
     width: 11px;
     height: 11px;
-    margin-top: -5px;            /* centres the handle on the 1px line */
+    margin-top: 0;               /* same height as the bar: sits exactly inside it */
     background: white;
     border: none;
     border-radius: 0;
@@ -1092,37 +1193,6 @@ html.edge-zone *{
 /* the label sits next to the mouse point: left of it on the left side, right of it on the right */
 .edge-cursor[data-side="prev"]{ margin: -7px 0 0 4px; }
 .edge-cursor[data-side="next"]{ margin: -7px 0 0 -4px; translate: -100% 0; }
-
-/* ---------- PROJECT STACKING: the browser's page transition between projects ---------- */
-/* The new project slides diagonally onto the old one (flat, no 3D):
-   NEXT from the bottom right, PREVIOUS from the top left. The old one moves back a little and fades.
-   0.7s - keep the same as STACK_TIME in js/project-nav.js */
-html:active-view-transition-type(from-next)::view-transition-new(root){
-    animation: stack-in-next 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-html:active-view-transition-type(from-next)::view-transition-old(root){
-    animation: stack-out-next 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
-}
-html:active-view-transition-type(from-prev)::view-transition-new(root){
-    animation: stack-in-prev 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-html:active-view-transition-type(from-prev)::view-transition-old(root){
-    animation: stack-out-prev 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
-}
-@keyframes stack-in-next{
-    from{ transform: translate(70%, 70%); }
-    to  { transform: translate(0, 0); }
-}
-@keyframes stack-in-prev{
-    from{ transform: translate(-70%, -70%); }
-    to  { transform: translate(0, 0); }
-}
-@keyframes stack-out-next{
-    to  { transform: translate(-6%, -6%); opacity: 0.3; }
-}
-@keyframes stack-out-prev{
-    to  { transform: translate(6%, 6%); opacity: 0.3; }
-}
 
 /* a project page that is only one full screen (e.g. cmy.html: just the video): no scrolling */
 html:has(body.no-scroll),

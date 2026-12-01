@@ -229,7 +229,7 @@ const PAGE_FLICKER_TIME = 500; // ms - keep the same as the CSS (animation-durat
 const pageSlide = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // everything on the page except the nav (and scripts / the hidden filter)
-  const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(script):not(svg)');
+  const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(.sound-toggle):not(script):not(svg)');
   let running = [];
 
   // FLICKER (same steps as the CSS "page-flicker-out" / "page-flicker-in"):
@@ -257,8 +257,8 @@ const pageSlide = (() => {
   // coming in: js/page-slide.js already read which side we come from.
   // If the browser slides by itself (native), there's nothing to do here.
   const PS = window.PAGE_SLIDE || { from: null, native: false };
-  // ('next' / 'prev' = the project-to-project stacking, handled by js/project-nav.js)
-  const from = PS.from === 'left' || PS.from === 'right' ? PS.from : null;
+  // ('next' / 'prev' = project to project, handled by js/project-nav.js; every other value flickers in here)
+  const from = PS.from && PS.from !== 'next' && PS.from !== 'prev' ? PS.from : null;
   if (from && !calm && !PS.native) {
     slide('in').then(() => {
       running.forEach((a) => a.cancel()); // back to normal, nothing left over
@@ -473,6 +473,7 @@ if (dropdown) {
     if (!navBox.isLeaving()) fitBoxTo(summary.querySelector('.swap-new'));
     navBox.home(); // box slides back to the page you're on
     dissolve.out(); // images come back together
+    if (window.glitchSound) glitchSound.close(); // short glitch noise (js/glitch-sound.js)
     dropdown.classList.add('closing');
     setTimeout(() => {
       dropdown.open = false;
@@ -491,6 +492,7 @@ if (dropdown) {
       fitBoxTo(summary.querySelector('.swap-old')); // project page: box shrinks to INDEX
       navBox.to(summary, widthOf(summary.querySelector('.swap-old'))); // box slides to INDEX
       dissolve.in(); // images crumble into grain
+      if (window.glitchSound) glitchSound.open(); // flickering glitch noise (js/glitch-sound.js)
     }
   });
 
@@ -525,6 +527,7 @@ if (dropdown) {
 
       // 1. box on the chosen project
       link.parentElement.classList.add('selected');
+      if (window.glitchSound) glitchSound.confirm('dropdown'); // its own click sound (SOUNDS in js/glitch-sound.js)
 
       setTimeout(() => {
         // 2. get the title ready under INDEX ("choosing" holds everything still for a moment)
@@ -548,6 +551,7 @@ if (dropdown) {
         // 4. open the project page once it's done
         setTimeout(() => {
           sessionStorage.setItem('navArrived', '1');
+          sessionStorage.setItem('pageSlideFrom', 'any'); // the new page flickers in
           location.href = link.href;
         }, CLOSE_TIME);
       }, HIGHLIGHT_TIME);

@@ -6,7 +6,9 @@
     <title>TRAFFIC JAM</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
+    <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
+    <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -31,7 +33,7 @@
                 <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
-                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
+                <li><a href="experimental.html">?#@!+/</a> <span class="year">2023–2026</span></li>
             </ul>
 
 
@@ -39,11 +41,11 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="TRAFFIC JAM"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
+    <!-- FIRST VIDEO: full screen, muted. The video has black bars at its left and right edge:
+         --zoom: 1.2 makes it 20% bigger, so the bars end up outside the screen -->
+    <div class="image-1 turned" style="--zoom: 1.2">
+      <video src="data/MarinoBarengo-TB-1.mp4" autoplay muted loop playsinline></video>
+    </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
@@ -72,10 +74,9 @@
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
+    <img class="single" src="data/trafficjam04.webp" alt="Traffic Jam - brochure spread">
+    <img class="single" src="data/Bus3D.webp" alt="Traffic Jam - bus drawing">
+    <img class="single" src="data/PiktoTrain.webp" alt="Traffic Jam - train pictogram"> <!-- small file: shown at its own size, centred -->
   </div>
 
 

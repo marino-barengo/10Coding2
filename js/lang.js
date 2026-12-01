@@ -36,7 +36,21 @@ function applyWords() {
   });
 }
 
+// FLICKER when the language changes: the page content flickers on / off (like a page change,
+// but shorter) while the words swap. The nav and the toggles stay steady.
+const LANG_FLICKER_TIME = 300; // ms
+function langFlicker() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const frames = [[0, 0.2], [0.25, 1], [0.5, 0.2], [0.75, 1], [1, 1]].map(([offset, opacity]) => ({
+    offset, opacity, easing: 'steps(1, end)',
+  }));
+  document
+    .querySelectorAll('body > :not(.nav):not(.lang-toggle):not(.sound-toggle):not(.scrollbar):not(script):not(svg)')
+    .forEach((el) => el.animate(frames, { duration: LANG_FLICKER_TIME }));
+}
+
 function setLang(next) {
+  langFlicker();
   lang = next;
   localStorage.setItem('lang', lang);
   document.documentElement.dataset.lang = lang;

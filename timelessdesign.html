@@ -6,7 +6,9 @@
     <title>TIMELESS DESIGN</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
+    <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
+    <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -31,7 +33,7 @@
                 <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
-                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
+                <li><a href="experimental.html">?#@!+/</a> <span class="year">2023–2026</span></li>
             </ul>
 
 
@@ -39,11 +41,16 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="TIMELESS DESIGN"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
+    <!-- FIRST VIDEO: full screen, "turned" = rotated by --turn (180deg = upside down)
+         --shift / --zoom: moves the book to the middle horizontally
+         --crop-y: centres the book vertically, so there is the same amount above and below it.
+           The book's middle sits at 53.6% of the (unturned) video's height; the video is 1.5x as
+           wide as tall, so its height on screen = 66.667vw. Top edge = 50vh - 0.536 x 66.667vw,
+           kept between "bottom edge on the screen's bottom" and 0 (so no empty strip appears). -->
+    <div class="image-1 turned" style="--turn: 180deg; --shift: 3.7%; --zoom: 1.08;
+         --crop-y: clamp(calc(100vh - 66.667vw), calc(50vh - 35.73vw), 0px)">
+      <video src="data/MarinoBarengo-ToutBouge-2.mp4" autoplay muted loop playsinline></video>
+    </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
@@ -72,10 +79,15 @@
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
+    <!-- STEPS: three images close together (10px apart), like a staircase:
+           top-left = top left | bottom-left + bottom-right = the row underneath.
+         (timlessdesign02 and 03 are turned 90deg in the file itself, originals in data/originals/) -->
+    <div class="steps">
+      <img class="top-left" src="data/timlessdesign02.webp" alt="Timeless Design - Wilhelm Wagenfeld">
+      <img class="bottom-right" src="data/timlessdesign04.webp" alt="Timeless Design - PH 3.2">
+      <img class="bottom-left" src="data/timlessdesign03.webp" alt="Timeless Design - Eileen Gray">
+    </div>
+    <video class="single" src="data/GridAnimation.mp4" autoplay muted loop playsinline></video>
   </div>
 
 

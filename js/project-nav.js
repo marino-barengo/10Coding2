@@ -1,8 +1,8 @@
 // PREVIOUS / NEXT PROJECT (on every project page, loaded after js/nav.js)
-// In the first column (left) the cursor turns into "← PREVIOUS", in the last column (right)
-// into "NEXT →". A click opens that project: the new page slides diagonally onto the old one -
-// NEXT from the bottom right, PREVIOUS from the top left - while the old one moves back and fades.
-//   Normally the browser does the animation itself (css "PROJECT STACKING", js/page-slide.js).
+// In the first column (left) the cursor turns into "PREVIOUS", in the last column (right)
+// into "NEXT". A click opens that project with the same FLICKER as HOME <-> ABOUT:
+// the old project flickers out, the new one flickers in.
+//   Normally the browser does the animation itself (css "PROJECT TO PROJECT", js/page-slide.js).
 //   Backup for file:// and older browsers: the code at the bottom of this file.
 
 (() => {
@@ -24,10 +24,10 @@
     'experimental.html',
   ];
   const LABELS = {
-    prev: { en: '← PREVIOUS', de: '← ZURÜCK' },
-    next: { en: 'NEXT →', de: 'WEITER →' },
+    prev: { en: 'PREVIOUS', de: 'ZURÜCK' },
+    next: { en: 'NEXT', de: 'WEITER' },
   };
-  const STACK_TIME = 700; // ms - keep the same as the CSS "PROJECT STACKING" animations
+  const FLICKER_TIME = 500; // ms - keep the same as the CSS flicker (PAGE_FLICKER_TIME in js/nav.js)
 
   const here = location.pathname.split('/').pop();
   const index = PROJECTS.indexOf(here);
@@ -49,7 +49,7 @@
     // which zone is the mouse in? first or last of the 6 columns (like the gallery grid)
     function zoneAt(e) {
       // not over things you can click anyway (nav, language, size slider, links ...)
-      if (e.target.closest('.nav, .lang-toggle, .size-control, a, button, input')) return null;
+      if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, a, button, input')) return null;
       if (document.querySelector('.dropdown[open]')) return null; // dropdown open: no
       const W = document.documentElement.clientWidth;
       const column = (W - 2 * 10 - 5 * 10) / 6 + 10; // first column incl. the 10px page edge
@@ -99,43 +99,42 @@
     sessionStorage.setItem('pageSlideFrom', dir);
     sessionStorage.setItem('navArrived', '1');
     const url = target(dir);
+    // click sound 'next' or 'previous' (SOUNDS in js/glitch-sound.js) - the page waits until it has played
+    const sound = window.glitchSound;
+    const soundName = dir === 'next' ? 'next' : 'previous';
+    if (sound) sound.confirm(soundName);
+    const wait = sound ? sound.lengthOf(soundName) : 0;
     if (PS.native || calm) {
-      location.href = url; // the browser animates (css "PROJECT STACKING")
+      // the browser flickers by itself (css "PROJECT TO PROJECT")
+      setTimeout(() => (location.href = url), wait);
       return;
     }
-    // backup: the old page sinks back, then the new one is opened
-    const out = dir === 'next' ? FRAMES.outNext : FRAMES.outPrev;
-    content().forEach((el) =>
-      el.animate(out, { duration: STACK_TIME * 0.6, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' })
-    );
-    setTimeout(() => (location.href = url), STACK_TIME * 0.6);
+    // backup: the old page flickers out, then the new one is opened
+    flicker('out');
+    setTimeout(() => (location.href = url), Math.max(wait, FLICKER_TIME / 2));
   }
 
-  // ---------- BACKUP ANIMATION (file://, older browsers) ----------
-  const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(.edge-cursor):not(script):not(svg)');
-  const FRAMES = {
-    // the new page slides in from a corner
-    inNext: [{ transform: 'translate(70vw, 70vh)' }, { transform: 'none' }],
-    inPrev: [{ transform: 'translate(-70vw, -70vh)' }, { transform: 'none' }],
-    // the old page moves back a little and fades
-    outNext: [
-      { transform: 'none', opacity: 1 },
-      { transform: 'translate(-6vw, -6vh)', opacity: 0.3 },
-    ],
-    outPrev: [
-      { transform: 'none', opacity: 1 },
-      { transform: 'translate(6vw, 6vh)', opacity: 0.3 },
-    ],
+  // ---------- BACKUP FLICKER (file://, older browsers) ----------
+  // the same steps as the CSS "page-flicker-out" / "page-flicker-in": each step jumps straight
+  // to its opacity, no fading in between
+  const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(.sound-toggle):not(.scrollbar):not(.edge-cursor):not(script):not(svg)');
+  const FLICKER = {
+    out: [[0, 1], [0.15, 0.2], [0.3, 1], [0.45, 0.2], [0.5, 0], [1, 0]],
+    in: [[0, 0], [0.5, 0], [0.6, 1], [0.7, 0.2], [0.85, 1], [1, 1]],
   };
+  function flicker(which) {
+    const frames = FLICKER[which].map(([offset, opacity]) => ({ offset, opacity, easing: 'steps(1, end)' }));
+    const running = [...content()].map((el) =>
+      el.animate(frames, { duration: FLICKER_TIME, fill: which === 'out' ? 'forwards' : 'both' })
+    );
+    running.forEach((a) => (a.currentTime = 0)); // start right away (no flash of the page)
+    return running;
+  }
 
-  // arriving without the browser's own transition: come in from the corner
+  // arriving without the browser's own transition: flicker in
   if ((PS.from === 'next' || PS.from === 'prev') && !PS.native) {
     if (!calm) {
-      const frames = PS.from === 'next' ? FRAMES.inNext : FRAMES.inPrev;
-      const running = [...content()].map((el) =>
-        el.animate(frames, { duration: STACK_TIME, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' })
-      );
-      running.forEach((a) => (a.currentTime = 0)); // start right away (no flash of the flat page)
+      const running = flicker('in');
       Promise.all(running.map((a) => a.finished)).then(() => running.forEach((a) => a.cancel()));
     }
     document.documentElement.classList.remove('page-entering');

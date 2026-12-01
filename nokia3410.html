@@ -6,7 +6,9 @@
     <title>NOKIA 3410</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
+    <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
+    <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -31,7 +33,7 @@
                 <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
-                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
+                <li><a href="experimental.html">?#@!+/</a> <span class="year">2023–2026</span></li>
             </ul>
 
 
@@ -42,10 +44,11 @@
     <!-- SPECIAL CASE: instead of a first image, a full-screen text field.
          Visitors type in your own font BLURINO (font/BLURINO-Regular.woff2, see "TYPE TESTER" in style.css).
          data-placeholder = the grey hint shown before anyone types (data-de-placeholder = the German one) -->
-    <!-- FONT SIZE SLIDER: top left, same height as the nav (see "TYPE TESTER" in style.css) -->
+    <!-- FONT SIZE SLIDER: centred at the bottom of the first screen, scrolls with the page (see "TYPE TESTER" in style.css) -->
     <label class="size-control">
       <span data-de="GRÖSSE">SIZE</span>
-      <input type="range" min="2" max="20" step="0.5" value="8" aria-label="Font size">
+      <input type="range" min="0" max="100" step="0.1" value="82" aria-label="Font size">
+      <span class="size-value" aria-live="polite"></span> <!-- the size in points, filled in by the script below -->
     </label>
     <div class="image-1 type-area">
       <div class="type-tester" contenteditable="plaintext-only" role="textbox" aria-multiline="true"
@@ -68,7 +71,21 @@
 
         // the slider sets the letter size (in vw = % of the screen width, like the 8vw default)
         const slider = document.querySelector('.size-control input');
-        const setSize = () => field.style.setProperty('--type-size', slider.value + 'vw');
+        const value = document.querySelector('.size-control .size-value');
+        // SIZE IN POINTS: the slider goes from MIN_PT to MAX_PT.
+        // It's spread out (each step multiplies the size a little), so the small sizes get as much
+        // room on the bar as the big ones - otherwise 1-20 pt would be squeezed into a few pixels.
+        const MIN_PT = 1;    // smallest size (slider all the way left)
+        const MAX_PT = 240;  // biggest size (slider all the way right)
+        const START_PT = 90; // size when the page opens
+        const toPt = (v) => MIN_PT * Math.pow(MAX_PT / MIN_PT, v / 100);   // slider (0-100) -> pt
+        const toSlider = (pt) => (100 * Math.log(pt / MIN_PT)) / Math.log(MAX_PT / MIN_PT); // pt -> slider
+        slider.value = toSlider(START_PT);
+        const setSize = () => {
+          const pt = Math.round(toPt(+slider.value));
+          field.style.setProperty('--type-size', pt + 'pt');
+          value.textContent = pt + ' PT';
+        };
         slider.addEventListener('input', setSize);
         setSize();
       })();
@@ -85,8 +102,8 @@
       <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
            data-de = the German version (leave it out if it is the same) -->
       <div class="project-facts">
-        <span data-de="KATEGORIE">CATEGORY</span>
-        <span data-de="JAHR">YEAR</span>
+        <span data-de="EXPERIMENTELLER FONT">CATEGORY</span>
+        <span data-de="2024">YEAR</span>
       </div>
       <p lang="en">The Nokia 3410 was one of the first mobile phones outside Japan to feature 3D graphics. However, with its 12 MHz processor, its computing power was rather limited. In this project, I explored the different layers that make the device work. A keyboard is designed for typing, yet I transformed it into a grid. The result is an organic, computer-inspired typeface: soft and rounded like the keys themselves, yet built on a strict grid..</p>
       <p lang="de">Das Nokia 3410 gehörte ausserhalb Japans zu den ersten Mobiltelefonen mit 3D-Grafik. Mit seinem 12-MHz-Prozessor konnte es allerdings nicht viel berechnen .In diesem Projekte erlangte ich Einblick in die verschiedenen Material-Schichten, die dieses Gerät zum Funktionieren bringen. Mit einer Tastatur kann man schreiben, ich habe sie jedoch in ein Grid umgebaut. Daraus entstand eine organische Computerschrift: Ihre Formensprache weich und rund wie die Tasten, aber auf einem strengen Grid aufgebaut. </p>

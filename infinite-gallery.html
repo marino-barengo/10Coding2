@@ -6,6 +6,7 @@
   <title>cxymwo</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
+  <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js" defer></script>
   <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
   <style>
@@ -63,27 +64,15 @@
       animation: name-flicker-in 0.3s steps(1) both; /* same flicker as the project names (style.css) */
     }
 
-    /* language toggle: keep it clear of the scrollbar (14px) on the right edge */
+    /* language toggle: keep it clear of the scrollbar (11px) on the right edge */
     .lang-toggle {
-      right: calc(14px + 10px);
+      right: calc(11px + 10px);
     }
 
-    .scrollbar {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: 14px;
-      height: 100vh;
-      background: #f1e8de;
-      cursor: pointer;
-      z-index: 1000;
-    }
-    .scrollbar .thumb {
-      position: absolute;
-      left: 0;
-      width: 100%;
-      height: 60px;
-      background: #9805d265;
+    /* the page itself never scrolls: no browser scrollbar.
+       The drawn scrollbar (<div class="scrollbar">) gets its look from "SCROLLBAR" in style.css */
+    html {
+      overflow: hidden;
     }
   </style>
 </head>
@@ -103,7 +92,7 @@
                 <li><a href="organicmatter.html">ORGANIC MATTER</a> <span class="year">2025</span></li>
                 <li><a href="timelessdesign.html">TIMELESS DESIGN</a> <span class="year">2024</span></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a> <span class="year">2024</span></li>
-                <li><a href="experimental.html">???</a> <span class="year">2023–2026</span></li>
+                <li><a href="experimental.html">?#@!+/</a> <span class="year">2023–2026</span></li>
             </ul>
 
 
@@ -122,6 +111,8 @@
     const FAST = -20;      // above this speed the boxes stop following the rope shape
     const SHORTCUT = 6000000000.95; // how strongly they cut straight across / pile up when scrolling really fast (0 = off)
     const EXIT = 0.95;   // how fast a box leaving the snake flies off-screen (higher = fewer gaps)
+    const EXIT_TOP = 0.15; // ... over the TOP edge (scrolling back): slow enough to see it slide out
+                           //     (cut off by the edge). Higher = faster, 0.95 = it just vanishes
 
     // MOUSEPAD / WHEEL LIMITS (the scrollbar ignores these and can go any speed)
     const WHEEL = 0.020;     // how far one scroll moves the gallery (lower = slower)
@@ -206,52 +197,93 @@
     // "textDe" is the German version of "text" (shown when DE is chosen top right).
     // Every frame that is NOT listed here stays a coloured box.
     // Frame 0 is the one in the big preview when the page opens.
+    // RULE: an image that is not on any project page belongs to ?#@!+/ (link: 'experimental.html')
+    // and gets the label EXPERIMENT.
     const IMAGES = {
-      0:  { src: 'data/ToutBouge01.webp', link: 'toutbouge.html', text: 'EXPERIMENT' },
-      6:  { src: 'data/ToutBouge02.webp', link: 'toutbouge.html' },
-      12: { src: 'data/ToutBouge03.webp', link: 'toutbouge.html' },
-      18: { src: 'data/ToutBouge04.webp', link: 'toutbouge.html' },
-      24: { src: 'data/ToutBouge05.webp', link: 'toutbouge.html' },
-      30: { src: 'data/ToutBouge06.webp', link: 'toutbouge.html' },
-      36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html' },
-      42: { src: 'data/Layout35.webp', link: 'toutbouge.html' },
-      48: { src: 'data/Layout36.webp', link: 'toutbouge.html' },
-      33: { src: 'data/toutbougeclose09.webp', link: 'toutbouge.html' },
-      66: { src: 'data/toutbougeclose03.webp', link: 'toutbouge.html' },
-      60: { src: 'data/sqpiral.webp',          link: 'toutbouge.html' },
+      // ?#@!+/ - images that are on no project page (the Tout Bouge 02-07 / Layout35 experiments)
+      0:  { src: 'data/ToutBouge02.webp', link: 'experimental.html', text: '' },
+      12: { src: 'data/ToutBouge03.webp', link: 'experimental.html', text: '' },
+      18: { src: 'data/ToutBouge04.webp', link: 'experimental.html', text: '' },
+      30: { src: 'data/ToutBouge06.webp', link: 'experimental.html', text: '' },
+      36: { src: 'data/ToutBouge07.webp', link: 'experimental.html', text: '' },
+      42: { src: 'data/Layout35.webp', link: 'experimental.html', text: '' },
+      // TOUT BOUGE
+      48: { src: 'data/Layout36.webp', link: 'toutbouge.html', text: '' },
+      33: { src: 'data/toutbougeclose09.webp', link: 'toutbouge.html', text: '' },
+      66: { src: 'data/toutbougeclose03.webp', link: 'toutbouge.html', text: '' },
       // CANCEROUS - spread in between
-      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html' },
-      15: { src: 'data/cancerous11.webp', link: 'cancerous.html' },
-      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html' },
-      40: { src: 'data/cancerous18.webp', link: 'cancerous.html' },
+      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html', text: '' },
+      15: { src: 'data/cancerous11.webp', link: 'cancerous.html', text: '' },
+      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html', text: '' },
+      40: { src: 'data/cancerous18.webp', link: 'cancerous.html', text: '' },
       // NEVER EAT SOGGY WAFFLES
-      9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html' },
-      45: { src: 'data/NESW06.webp', link: 'nevereatsoggywaffles.html' },
-      63: { src: 'data/NESW13.webp', link: 'nevereatsoggywaffles.html' },
-      72: { src: 'data/NESW02.webp', link: 'nevereatsoggywaffles.html' },
+      9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      45: { src: 'data/NESW122.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      72: { src: 'data/NESW110.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      63: { src: 'data/NESW03.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      99: { src: 'data/NESW12.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      // TRAFFIC JAM
+      96: { src: 'data/trafficjam04.webp', link: 'trafficjam.html', text: '' },
+      98: { src: 'data/Bus3D.webp', link: 'trafficjam.html', text: '' },
+      1: { src: 'data/PiktoTrain.webp', link: 'trafficjam.html', text: '' },
+      // TIMELESS DESIGN
+      6:  { src: 'data/timlessdesign02.webp', link: 'timelessdesign.html', text: '' },
+      24: { src: 'data/timlessdesign04.webp', link: 'timelessdesign.html', text: '' },
+      78: { src: 'data/timlessdesign03.webp', link: 'timelessdesign.html', text: '' },
       // ORGANIC MATTER
-      21: { src: 'data/Plastic.webp',  link: 'organicmatter.html' },
-      57: { src: 'data/Plastic5.webp', link: 'organicmatter.html' },
+      21: { src: 'data/Plastic.webp',  link: 'organicmatter.html', text: '' },
+      57: { src: 'data/Plastic5.webp', link: 'organicmatter.html', text: '' },
       // NOKIA 3410
-      51: { src: 'data/FontGrid.svg',      link: 'nokia3410.html' },
-      69: { src: 'data/Nokia_Color_8.svg', link: 'nokia3410.html' },
-      78: { src: 'data/Nokia_Color_6.svg', link: 'nokia3410.html' },
-      90: { src: 'data/Nokia_Color_1.svg', link: 'nokia3410.html' },
-      96: { src: 'data/Nokia_Color_4.svg', link: 'nokia3410.html' },
-      98: { src: 'data/Nokia_Color_5.svg', link: 'nokia3410.html' },
-      81: { src: 'data/sqpiral-landscape.webp', link: 'toutbouge.html' },
+      51: { src: 'data/FontGrid.svg',      link: 'nokia3410.html', text: '' },
+      69: { src: 'data/Nokia_Color_8.svg', link: 'nokia3410.html', text: '' },
+      81: { src: 'data/sqpiral-landscape.webp', link: 'toutbouge.html', text: '' },
       // CMY
-      3:  { src: 'data/cmyOffset01.webp', link: 'cmy.html' },
-      39: { src: 'data/cmyOffset02.webp', link: 'cmy.html' },
-      75: { src: 'data/cmyOffset03.webp', link: 'cmy.html' },
-      // ???
-      13: { src: 'data/Entwurf1.webp',                     link: 'experimental.html' },
-      25: { src: 'data/Plattencoverback.webp',             link: 'experimental.html' },
-      54: { src: 'data/Entwurf2.webp',                     link: 'experimental.html' },
-      84: { src: 'data/entwurf4.webp',                     link: 'experimental.html' },
-      87: { src: 'data/Vinyl Record PSD MockUp.webp',      link: 'experimental.html' },
-      93: { src: 'data/FlamingoLily.webp',                 link: 'experimental.html' },
+      3:  { src: 'data/cmyOffset01.webp', link: 'cmy.html', text: '' },
+      39: { src: 'data/cmyOffset02.webp', link: 'cmy.html', text: '' },
+      75: { src: 'data/cmyOffset03.webp', link: 'cmy.html', text: '' },
+      // ?#@!+/
+      13: { src: 'data/Entwurf1.webp',                     link: 'experimental.html', text: '' },
+      25: { src: 'data/Plattencoverback.webp',             link: 'experimental.html', text: '' },
+      54: { src: 'data/Entwurf2.webp',                     link: 'experimental.html', text: '' },
+      84: { src: 'data/entwurf4.webp',                     link: 'experimental.html', text: '' },
+      87: { src: 'data/Vinyl Record PSD MockUp.webp',      link: 'experimental.html', text: '' },
+      93: { src: 'data/FlamingoLily.webp',                 link: 'experimental.html', text: '' },
+      60: { src: 'data/Entwurf-15.00.webp',               link: 'experimental.html', text: '' },
+      // ?#@!+/ - the new experiments (the most different-looking ones)
+      16: { src: 'data/Entwurf-06.00.webp', link: 'experimental.html', text: '' },
+      34: { src: 'data/drafts07.webp',      link: 'experimental.html', text: '' },
+      52: { src: 'data/Entwurf-12.19.webp', link: 'experimental.html', text: '' },
+      70: { src: 'data/drafts01.webp',      link: 'experimental.html', text: '' },
+      90: { src: 'data/drafts12.webp',      link: 'experimental.html', text: '' },
     };
+
+    // RANDOM ORDER: on every reload the pictures get new, random spots.
+    // They're shuffled, then spread evenly over all frames (so they don't bunch up),
+    // and two pictures of the same project never follow each other directly.
+    // (The frame numbers in the list above are then ignored - set SHUFFLE to false to use them again.)
+    const SHUFFLE = true;
+    if (SHUFFLE) {
+      // pick the pictures one by one at random - but never the same project as the one before.
+      // If one project has so many pictures left that it would otherwise end up twice in a row
+      // later, it has to go now (that's what makes "never twice in a row" always work).
+      const left = Object.values(IMAGES);
+      const pictures = [];
+      while (left.length) {
+        const last = pictures.length ? pictures[pictures.length - 1].link : null;
+        const count = {};
+        left.forEach((p) => (count[p.link] = (count[p.link] || 0) + 1));
+        const urgent = Object.keys(count).find((link) => link !== last && count[link] > left.length / 2);
+        let options = left.filter((p) => (urgent ? p.link === urgent : p.link !== last));
+        if (!options.length) options = left; // only one project left: nothing else possible
+        const pick = options[Math.floor(Math.random() * options.length)];
+        pictures.push(pick);
+        left.splice(left.indexOf(pick), 1);
+      }
+      // spread them evenly over the frames, starting with frame 0 (the first big preview)
+      Object.keys(IMAGES).forEach((frame) => delete IMAGES[frame]);
+      const spacing = TOTAL / pictures.length;
+      pictures.forEach((picture, i) => (IMAGES[Math.floor(i * spacing)] = picture));
+    }
 
     // PROJECT_INFO: name, year and category of each project, for the caption.
     // categoryDe = German category (leave it out if it's the same). Empty category = no first line.
@@ -260,12 +292,12 @@
       'fanfare.html':              { name: 'FANFARE',                 year: '2026', category: 'POSTER' },
       'cancerous.html':            { name: 'CANCEROUS',               year: '2026', category: 'EDITORIAL' },
       'toutbouge.html':            { name: 'TOUT BOUGE',              year: '2026', category: 'EDITORIAL' },
-      'trafficjam.html':           { name: 'TRAFFIC JAM',             year: '2025', category: '' },
-      'cmy.html':                  { name: 'CMY',                     year: '2025', category: '' },
-      'organicmatter.html':        { name: 'ORGANIC MATTER',          year: '2025', category: '' },
-      'timelessdesign.html':       { name: 'TIMELESS DESIGN',         year: '2024', category: '' },
-      'nokia3410.html':            { name: 'NOKIA 3410',              year: '2024', category: '' },
-      'experimental.html':         { name: '???',                     year: '2023–2026', category: '' },
+      'trafficjam.html':           { name: 'TRAFFIC JAM',             year: '2025', category: 'EDITORIAL' },
+      'cmy.html':                  { name: 'CMY',                     year: '2025', category: 'COLOUR' },
+      'organicmatter.html':        { name: 'ORGANIC MATTER',          year: '2025', category: 'SIGNALETICS' },
+      'timelessdesign.html':       { name: 'TIMELESS DESIGN',         year: '2024', category: 'EDITORIAL' },
+      'nokia3410.html':            { name: 'NOKIA 3410',              year: '2024', category: 'EXPERIMENTAL FONT' },
+      'experimental.html':         { name: '?#@!+/',                     year: '2023–2026', category: 'EXPERIMENT' },
     };
 
     // CAPTION: 3 small right-aligned lines just left of the big preview, hanging above the
@@ -359,7 +391,12 @@
         const inPreview = box.frame === Math.round(current) + 1 && Math.abs(target - current) < 0.5;
         if (inPreview) {
           const image = IMAGES[box.frame];
-          if (image && image.link) location.href = image.link;
+          // wait until the confirm sound has played (js/glitch-sound.js), then open the project
+          const wait = window.glitchSound ? glitchSound.lengthOf('image') : 0;
+          if (image && image.link) {
+            sessionStorage.setItem('pageSlideFrom', 'any'); // the project page flickers in
+            setTimeout(() => (location.href = image.link), wait);
+          }
         } else {
           clearTimeout(stopTimer); // a wheel snap from before shouldn't interfere
           target = limit(box.frame - 1);
@@ -504,6 +541,7 @@
         // and only then jump it to the other end - out of sight.
         //    As soon as it is out of sight it jumps - no need to reach the exact spot.
         let leaving = false;
+        let leavingTop = false; // leaving over the top edge (scrolling back)
         if (lap !== box.lap) {
           const edgeSpot = lap > box.lap ? spots[COUNT - 1] : spots[0];
           const edge = toPixels(edgeSpot, edgeSpot, 0, aspect);
@@ -514,6 +552,7 @@
           } else {
             goal = edge;
             leaving = true;
+            leavingTop = lap < box.lap;
           }
         }
 
@@ -545,7 +584,8 @@
         // and boxes that are still off-screen (just re-entered above the top)
         // hurry back in, so no spot in the snake stays empty.
         const offScreen = box.x > innerWidth || box.y + box.h < 0;
-        const follow = leaving || offScreen ? EXIT : 0.15 * (1 - TRAIL * back) * loose;
+        // (over the top edge it slides out visibly instead - EXIT_TOP)
+        const follow = leavingTop ? EXIT_TOP : leaving || offScreen ? EXIT : 0.15 * (1 - TRAIL * back) * loose;
         box.x = mix(box.x, goal.x, follow);
         box.y = mix(box.y, goal.y, follow);
         box.w = mix(box.w, goal.w, follow);
