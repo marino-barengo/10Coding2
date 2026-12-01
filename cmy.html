@@ -7,9 +7,10 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/nav.js" defer></script>
+    <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
-<body>
+<body class="no-scroll"> <!-- "no-scroll": only the full-screen video, the page doesn't scroll -->
 
     <nav class="nav">
         <a href="infinite-gallery.html" data-de="START">HOME</a>
@@ -36,33 +37,10 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE / VIDEO: always full screen. Replace the grey stand-in with ONE of these:
-         image: <div class="image-1"><img src="data/YOUR-FILE.webp" alt="CMY"></div>
-         video: <div class="image-1"><video src="data/YOUR-FILE.mp4" autoplay muted loop playsinline></video></div>
-         (add "whole" to the class - <div class="image-1 whole"> - to show it complete instead of cropped) -->
-    <div class="image-1 placeholder">FIRST IMAGE / VIDEO</div>
-
-  <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
-       lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
-  <div class="project-text">
-    <p lang="en">Short text about the project. Paste your text here.</p>
-    <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
-  </div>
-
-  <!-- GALLERY: every image gets one of these classes
-         full   = the entire width (all 6 columns)
-         single = alone in its row: 4 of 6 columns, centered
-         half   = two next to each other: 3 + 3 columns
-       Rows simply follow the order below.
-       Replace each grey stand-in with an image, e.g.:
-         <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
-  <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-  </div>
-
+    <!-- THE ONLY THING ON THIS PAGE: the full-screen video -->
+    <div class="image-1">
+    <video src="data/MarinoBarengo-CMY-1.mp4" autoplay muted loop playsinline></video>
+    </div>
 
 </body>
 </html>

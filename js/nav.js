@@ -29,7 +29,8 @@ if (swapNew) {
 // Raising THRESHOLD makes more holes -> the image falls apart.
 
 const DISSOLVE = {
-  MODE: 'blur', // 'blur' = soft blur (strength in style.css: --blur) | 'grain' = crumble into specks
+  MODE: 'pixel', // 'pixel' = pixelated | 'blur' = soft blur (strength in style.css: --blur) | 'grain' = crumble into specks
+  PIXEL_STEPS: [4, 8, 14, 20], // pixel block size per step (px): the last one = how coarse it gets
   GRAIN: 0.55, // size of the grain: higher = finer specks (photocopy), lower = coarser (screen print)
   STEPS: [0.2, 0.32, 0.42, 0.5, 0.56, 0.6], // threshold per step: the last one = how much is left
   STEP_TIME: 80, // ms per step - stuttering on purpose, like stop-motion (~12 fps)
@@ -81,6 +82,66 @@ const dissolve = (() => {
     timers = [];
     clearInterval(boil);
     boil = null;
+  }
+
+  // PIXELATED instead: an SVG filter takes one colour sample per block and spreads it over
+  // the whole block. The block size grows step by step (PIXEL_STEPS), like the grain.
+  if (DISSOLVE.MODE === 'pixel') {
+    const holder = document.createElement('div');
+    holder.innerHTML = `
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <filter id="pixelate" x="0" y="0" width="100%" height="100%">
+          <!-- 1. one tiny dot in the middle of each block ... -->
+          <feFlood x="2" y="2" width="1" height="1" result="dot"/>
+          <!-- 2. ... repeated over the whole picture, one per block -->
+          <feComposite in="dot" width="4" height="4" result="cell"/>
+          <feTile in="cell" result="dots"/>
+          <!-- 3. keep the picture only at those dots (= one sample per block) -->
+          <feComposite in="SourceGraphic" in2="dots" operator="in" result="samples"/>
+          <!-- 4. grow every sample until it fills its block -->
+          <feMorphology in="samples" operator="dilate" radius="2"/>
+        </filter>
+      </svg>`;
+    document.body.appendChild(holder.firstElementChild);
+    const flood = document.querySelector('#pixelate feFlood');
+    const cell = document.querySelector('#pixelate feComposite');
+    const grow = document.querySelector('#pixelate feMorphology');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let timers = [];
+
+    function size(px) {
+      const half = Math.floor(px / 2);
+      flood.setAttribute('x', half);
+      flood.setAttribute('y', half);
+      cell.setAttribute('width', px);
+      cell.setAttribute('height', px);
+      grow.setAttribute('radius', half);
+    }
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+    };
+    const steps = DISSOLVE.PIXEL_STEPS;
+
+    return {
+      in() {
+        stop();
+        const list = calm ? steps.slice(-1) : steps;
+        size(list[0]);
+        document.body.classList.add('pixelated');
+        list.forEach((px, i) => timers.push(setTimeout(() => size(px), i * DISSOLVE.STEP_TIME)));
+      },
+      out() {
+        stop();
+        const list = [...steps].reverse();
+        list.forEach((px, i) => timers.push(setTimeout(() => size(px), i * DISSOLVE.STEP_TIME)));
+        timers.push(setTimeout(() => document.body.classList.remove('pixelated'), list.length * DISSOLVE.STEP_TIME));
+      },
+      reset() {
+        stop();
+        document.body.classList.remove('pixelated');
+      },
+    };
   }
 
   // BLUR instead: only switches a class, CSS does the blurring and its animation
@@ -162,14 +223,17 @@ const pageSlide = (() => {
   // coming in: js/page-slide.js already read which side we come from.
   // If the browser slides by itself (native), there's nothing to do here.
   const PS = window.PAGE_SLIDE || { from: null, native: false };
-  const from = PS.from;
+  // ('next' / 'prev' = the project-to-project stacking, handled by js/project-nav.js)
+  const from = PS.from === 'left' || PS.from === 'right' ? PS.from : null;
   if (from && !calm && !PS.native) {
     slide('in').then(() => {
       running.forEach((a) => a.cancel()); // back to normal, nothing left over
       document.documentElement.style.overflowX = '';
     });
   }
-  document.documentElement.classList.remove('page-entering'); // now it may be seen (already off to the side)
+  if (PS.from !== 'next' && PS.from !== 'prev') {
+    document.documentElement.classList.remove('page-entering'); // now it may be seen (already off to the side)
+  }
 
   // back button: the old page may still be pushed aside - put it back
   addEventListener('pageshow', (e) => {

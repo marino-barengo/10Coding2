@@ -46,6 +46,25 @@
 
     /* Scrollbar on the right: drag the handle (or click the track) to move
        through the frames at any speed - it has no speed limit. */
+    /* CAPTION above the big preview (text from the IMAGES list in the script below) */
+    .preview-caption {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 9;                  /* above the pictures, below the nav */
+      font-family: Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 15px;
+      color: black;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .preview-caption.shown {
+      opacity: 1;
+      animation: name-flicker-in 0.3s steps(1) both; /* same flicker as the project names (style.css) */
+    }
+
     /* language toggle: keep it clear of the scrollbar (14px) on the right edge */
     .lang-toggle {
       right: calc(14px + 10px);
@@ -162,26 +181,90 @@
     const TOTAL = 100;          // how many frames the gallery has in total
 
     // IMAGES: which frame shows which picture, and which page it opens when clicked.
-    //   frame number: { src: image file, link: project page }
+    //   frame number: { src: image file, link: project page, text: description, textDe: German }
     // Leave out "link" if the image should not be clickable.
+    // "text" is shown above the image while it's in the big preview (leave it out = no text).
+    // "textDe" is the German version (shown when DE is chosen top right; without it, "text" is used).
     // Every frame that is NOT listed here stays a coloured box.
     // Frame 0 is the one in the big preview when the page opens.
     const IMAGES = {
-      0:  { src: 'data/ToutBouge01.webp', link: 'toutbouge.html' },
-      6:  { src: 'data/ToutBouge02.webp', link: 'toutbouge.html' },
-      12: { src: 'data/ToutBouge03.webp', link: 'toutbouge.html' },
-      18: { src: 'data/ToutBouge04.webp', link: 'toutbouge.html' },
-      24: { src: 'data/ToutBouge05.webp', link: 'toutbouge.html' },
-      30: { src: 'data/ToutBouge06.webp', link: 'toutbouge.html' },
-      36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html' },
-      42: { src: 'data/Layout35.webp' },
-      48: { src: 'data/Layout36.webp' },
+      0:  { src: 'data/ToutBouge01.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      6:  { src: 'data/ToutBouge02.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      12: { src: 'data/ToutBouge03.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      18: { src: 'data/ToutBouge04.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      24: { src: 'data/ToutBouge05.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      30: { src: 'data/ToutBouge06.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      42: { src: 'data/Layout35.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      48: { src: 'data/Layout36.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      33: { src: 'data/toutbougeclose09.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      66: { src: 'data/toutbougeclose03.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      60: { src: 'data/sqpiral.webp',          link: 'toutbouge.html', text: 'TOUT BOUGE' },
       // CANCEROUS - spread in between
-      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html' },
-      15: { src: 'data/cancerous11.webp', link: 'cancerous.html' },
-      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html' },
-      40: { src: 'data/cancerous18.webp', link: 'cancerous.html' },
+      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html', text: 'CANCEROUS' },
+      15: { src: 'data/cancerous11.webp', link: 'cancerous.html', text: 'CANCEROUS' },
+      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html', text: 'CANCEROUS' },
+      40: { src: 'data/cancerous18.webp', link: 'cancerous.html', text: 'CANCEROUS' },
+      // NEVER EAT SOGGY WAFFLES
+      9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
+      45: { src: 'data/NESW06.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
+      63: { src: 'data/NESW13.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
+      72: { src: 'data/NESW02.webp', link: 'nevereatsoggywaffles.html', text: 'NEVER EAT SOGGY WAFFLES' },
+      // ORGANIC MATTER
+      21: { src: 'data/Plastic.webp',  link: 'organicmatter.html', text: 'ORGANIC MATTER' },
+      57: { src: 'data/Plastic5.webp', link: 'organicmatter.html', text: 'ORGANIC MATTER' },
+      // NOKIA 3410
+      51: { src: 'data/FontGrid.svg',      link: 'nokia3410.html', text: 'NOKIA 3410' },
+      69: { src: 'data/Nokia_Color_8.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
+      78: { src: 'data/Nokia_Color_6.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
+      90: { src: 'data/Nokia_Color_1.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
+      96: { src: 'data/Nokia_Color_4.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
+      98: { src: 'data/Nokia_Color_5.svg', link: 'nokia3410.html', text: 'NOKIA 3410' },
+      81: { src: 'data/sqpiral-landscape.webp', link: 'toutbouge.html', text: 'TOUT BOUGE' },
+      // CMY
+      3:  { src: 'data/cmyOffset01.webp', link: 'cmy.html', text: 'CMY' },
+      39: { src: 'data/cmyOffset02.webp', link: 'cmy.html', text: 'CMY' },
+      75: { src: 'data/cmyOffset03.webp', link: 'cmy.html', text: 'CMY' },
+      // ???
+      13: { src: 'data/Entwurf1.webp',                     link: 'experimental.html', text: '???' },
+      25: { src: 'data/Plattencoverback.webp',             link: 'experimental.html', text: '???' },
+      54: { src: 'data/Entwurf2.webp',                     link: 'experimental.html', text: '???' },
+      84: { src: 'data/entwurf4.webp',                     link: 'experimental.html', text: '???' },
+      87: { src: 'data/Vinyl Record PSD MockUp.webp',      link: 'experimental.html', text: '???' },
+      93: { src: 'data/FlamingoLily.webp',                 link: 'experimental.html', text: '???' },
     };
+
+    // CAPTION: the description of the picture in the big preview.
+    // It sits just above the picture's top left corner and flickers in when the
+    // gallery stops; while the gallery moves it's hidden.
+    const CAPTION_GAP = 8; // px between the caption and the picture
+    const caption = document.createElement('div');
+    caption.className = 'preview-caption';
+    document.body.appendChild(caption);
+    let captionFrame = null;
+
+    function updateCaption(speed) {
+      const preview = boxes.find((b) => b.frame === Math.round(current) + 1);
+      const image = preview && IMAGES[preview.frame];
+      const lang = document.documentElement.dataset.lang;
+      const text = image && ((lang === 'de' && image.textDe) || image.text);
+      const resting = speed < 0.05; // the gallery (almost) stands still
+
+      if (!text || !resting) {
+        caption.classList.remove('shown');
+        captionFrame = null;
+        return;
+      }
+      // a new picture (or language): new text, flicker in again
+      if (captionFrame !== preview.frame || caption.textContent !== text) {
+        captionFrame = preview.frame;
+        caption.textContent = text;
+        caption.classList.remove('shown');
+        caption.offsetWidth; // restart the flicker
+      }
+      caption.classList.add('shown');
+      caption.style.transform = `translate(${preview.x}px, ${preview.y - CAPTION_GAP}px) translateY(-100%)`;
+    }
 
     // Load all images right away, so they don't flicker in while scrolling,
     // and remember each image's own format (width / height)
@@ -437,6 +520,7 @@
         box.el.style.transform = `translate(${box.x}px, ${box.y - distance * CURL * loose}px)`;
       });
 
+      updateCaption(speed);
       requestAnimationFrame(animate);
     }
 

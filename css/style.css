@@ -453,6 +453,34 @@ body{
     transform: rotate(var(--turn, 0deg));
 }
 
+/* first image / video turned by 90° and STILL filling the whole screen:
+   <div class="image-1 turned-90">. The video box is made as wide as the screen is tall
+   (and the other way round), then turned - so after turning it covers the screen exactly. */
+.image-1.turned-90{
+    position: relative;
+    overflow: hidden;
+}
+.image-1.turned-90 img,
+.image-1.turned-90 video{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 100vh;
+    height: 100vw;
+    object-fit: cover;
+    transform: translate(-50%, -50%) rotate(90deg);   /* -90deg = the other way */
+}
+/* ...and the video file has black bars above and below its actual picture (format --pic, e.g. 3:2):
+   <div class="image-1 turned-90 crop-bars"> - made big enough that only the picture covers the screen */
+.image-1.turned-90.crop-bars video{
+    width: max(calc(var(--pic, 1.5) * 100vw), 100vh);
+    max-width: none;
+    max-height: none;
+    height: auto;
+    object-fit: fill;
+    aspect-ratio: auto;
+}
+
 /* first image / video shown in a FRAME of a chosen format (e.g. the format of the book in it),
    as big as fits on the screen, centred. Inside the frame it can be rotated and zoomed:
    <div class="image-1 framed" style="--format: 1.39; --zoom: 1.32; --turn: 180deg">
@@ -567,11 +595,17 @@ body{
 .gallery .full{
     grid-column: 1 / -1;         /* all 6 columns: the entire width (10px from the page edges) */
     width: 100%;
+    object-fit: cover;           /* if the screen height limits it: crop, don't squash */
 }
 .gallery .half{
     grid-column: span 3;
     width: 100%;                 /* both fill their half exactly */
     object-fit: cover;           /* if the screen height limits it: crop, don't squash */
+}
+/* a pair cropped to the same format, so both are exactly the same height */
+.gallery .same-shape{
+    aspect-ratio: 3 / 4;
+    height: auto;
 }
 
 /* grey stand-in for an image that isn't there yet */
@@ -659,6 +693,18 @@ body.blurred .gallery > *,
 body.blurred .box,
 body.blurred .about{
     filter: blur(var(--blur));
+}
+
+/* ---------- PIXELATED (while the dropdown is open) ---------- */
+/* MODE: 'pixel' at the top of js/nav.js. js/nav.js puts "pixelated" on <body> and makes
+   the blocks of the SVG filter #pixelate bigger step by step (PIXEL_STEPS). */
+body.pixelated .image-1,
+body.pixelated .project-text,
+body.pixelated .gallery > *,
+body.pixelated .box,
+body.pixelated .about,
+body.pixelated .nokia-stage{
+    filter: url(#pixelate);
 }
 
 /* ---------- SLIDING BOX (js/nav.js) ---------- */
@@ -934,4 +980,69 @@ html[data-lang="de"] body [lang="en"]{
 }
 .nokia-together{
     opacity: 0;
+}
+
+/* ---------- PREVIOUS / NEXT PROJECT (js/project-nav.js) ---------- */
+/* in the first / last column the normal cursor is replaced by a label */
+html.edge-zone,
+html.edge-zone *{
+    cursor: none !important;
+}
+.edge-cursor{
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 20;                 /* above everything, also the nav */
+    pointer-events: none;
+    mix-blend-mode: difference;  /* like the nav: readable on dark and light */
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    white-space: nowrap;
+    opacity: 0;
+}
+.edge-cursor.shown{
+    opacity: 1;
+}
+/* the label sits next to the mouse point: left of it on the left side, right of it on the right */
+.edge-cursor[data-side="prev"]{ margin: -7px 0 0 4px; }
+.edge-cursor[data-side="next"]{ margin: -7px 0 0 -4px; translate: -100% 0; }
+
+/* ---------- PROJECT STACKING: the browser's page transition between projects ---------- */
+/* The new project slides diagonally onto the old one (flat, no 3D):
+   NEXT from the bottom right, PREVIOUS from the top left. The old one moves back a little and fades.
+   0.7s - keep the same as STACK_TIME in js/project-nav.js */
+html:active-view-transition-type(from-next)::view-transition-new(root){
+    animation: stack-in-next 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+html:active-view-transition-type(from-next)::view-transition-old(root){
+    animation: stack-out-next 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+html:active-view-transition-type(from-prev)::view-transition-new(root){
+    animation: stack-in-prev 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+html:active-view-transition-type(from-prev)::view-transition-old(root){
+    animation: stack-out-prev 0.7s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@keyframes stack-in-next{
+    from{ transform: translate(70%, 70%); }
+    to  { transform: translate(0, 0); }
+}
+@keyframes stack-in-prev{
+    from{ transform: translate(-70%, -70%); }
+    to  { transform: translate(0, 0); }
+}
+@keyframes stack-out-next{
+    to  { transform: translate(-6%, -6%); opacity: 0.3; }
+}
+@keyframes stack-out-prev{
+    to  { transform: translate(6%, 6%); opacity: 0.3; }
+}
+
+/* a project page that is only one full screen (e.g. cmy.html: just the video): no scrolling */
+html:has(body.no-scroll),
+body.no-scroll{
+    height: 100%;
+    overflow: hidden;
 }

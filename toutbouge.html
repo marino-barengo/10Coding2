@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/nav.js" defer></script>
+    <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
 <body>
@@ -47,14 +48,20 @@
     <p lang="de">Zeit steht nicht still, und nirgends zeigt sich dies deutlicher als in der Galerie Vivienne in Paris. Innerhalb eines einzigen Jahrhunderts erlebte dieser Ort Geburt, Glanz, Verfall und Wiedergeburt. Es ist ein Raum, der von Wandel geprägt ist.  Der Mosaikboden, der sich durch die gesamte Galerie zieht, wurde zu meinem Medium: eine Fläche, über die Generationen von Menschen hinweg gingen, und die die Spuren der Zeit trägt. Das Ergebnis ist eine Publikation, in welcher die diversen Epochen mit unterschiedlichen gestalterischen Mitteln verkörpert sind.</p>
   </div>
 
-  <div class="gallery">
-    <img   class="img02" src="data/sqpiral-landscape.webp" alt="Square pattern">
-    <img   class="img03" src="data/Layout36.webp" alt="Tout Bouge 04">
-    <div class="img04 video-crop">
+  <!-- GALLERY: every image gets one of these classes
+         full   = the entire width (all 6 columns)
+         single = alone in its row: 4 of 6 columns, centered
+         half   = two next to each other: 3 + 3 columns
+         same-shape (with half) = both of a pair cropped to the same format (3:4)
+       Rows simply follow the order below. -->
+  <div class="gallery rows">
+    <img class="single" src="data/sqpiral-landscape.webp" alt="Square pattern">
+    <img class="half same-shape" src="data/Layout36.webp" alt="Tout Bouge layout">
+    <div class="half same-shape video-crop">
       <video src="data/ParisCover3.mp4" autoplay muted loop playsinline></video>
     </div>
-    <img   class="img05" src="data/ToutBouge01.webp" alt="Tout Bouge 01">
-    <img   class="img06" src="data/ToutBouge07.webp" alt="Tout Bouge 07">
+    <img class="single" src="data/toutbougeclose03.webp" alt="Tout Bouge - text page">
+    <img class="full" src="data/toutbougeclose09.webp" alt="Tout Bouge - title">
   </div>
 
 
