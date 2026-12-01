@@ -910,3 +910,28 @@ html[data-lang="de"] body [lang="en"]{
     border: none;
     border-radius: 0;
 }
+
+/* ---------- NOKIA ASSEMBLY (nokia3410.html, js/nokia-assemble.js) ---------- */
+/* The section is 300vh tall: while you scroll through it, the stage sticks to the screen
+   and the parts come together. More height = the animation takes longer to scroll through. */
+.nokia-assembly{
+    height: 300vh;
+    margin-bottom: 175px;        /* same space as below every gallery image */
+}
+.nokia-stage{
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+}
+.nokia-part,
+.nokia-together{
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    will-change: transform, width, height, opacity;
+}
+.nokia-together{
+    opacity: 0;
+}

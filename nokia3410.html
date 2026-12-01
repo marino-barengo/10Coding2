@@ -86,11 +86,26 @@
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <div class="gallery rows">
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
-    <div class="half placeholder">IMAGE</div>
+    <!-- YOUR GRID: the keypad turned into a grid -->
+    <img class="single" src="data/FontGrid.svg" alt="Keypad grid">
   </div>
+
+  <!-- THE PHONE COMES TOGETHER WHILE SCROLLING (js/nokia-assemble.js, "NOKIA ASSEMBLY" in style.css)
+       First the single parts in a row, then while you scroll they slide into the middle,
+       on top of each other, and turn into the assembled phone (data/NokiaTogether.svg).
+       data-h = the height of each SVG (from its viewBox), so the parts keep their sizes to each other. -->
+  <section class="nokia-assembly">
+    <div class="nokia-stage">
+      <img class="nokia-part" src="data/Nokia_Color_8.svg" data-w="140.92" data-h="322.78" alt="Front cover">
+      <img class="nokia-part" src="data/Nokia_Color_4.svg" data-w="133.34" data-h="320.76" alt="Circuit board">
+      <img class="nokia-part" src="data/Nokia_Color_5.svg" data-w="118.3"  data-h="312.95" alt="Keypad layer">
+      <img class="nokia-part" src="data/Nokia_Color_6.svg" data-w="121.83" data-h="308.6"  alt="Key frame">
+      <!-- data-fade: this part fades out while the parts come together (invisible once they overlap) -->
+      <img class="nokia-part" src="data/Nokia_Color_1.svg" data-w="169.65" data-h="335.35" alt="Back cover" data-fade>
+      <img class="nokia-together" src="data/NokiaTogether.svg" data-w="178.81" data-h="415.47" alt="Nokia 3410, all parts together">
+    </div>
+  </section>
+  <script src="js/nokia-assemble.js"></script>
 
 
 </body>
