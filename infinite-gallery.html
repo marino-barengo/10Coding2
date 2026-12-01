@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cxymwo</title>
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
   <script src="js/nav.js" defer></script>
+  <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
   <style>
     /* The page never scrolls - we only listen to the mouse wheel.
        The pink grid is drawn with two repeating lines (one across, one down). */
@@ -44,6 +46,11 @@
 
     /* Scrollbar on the right: drag the handle (or click the track) to move
        through the frames at any speed - it has no speed limit. */
+    /* language toggle: keep it clear of the scrollbar (14px) on the right edge */
+    .lang-toggle {
+      right: calc(14px + 10px);
+    }
+
     .scrollbar {
       position: fixed;
       top: 0;
@@ -66,24 +73,24 @@
 <body>
 
    <nav class="nav">
-        <a href="infinite-gallery.html" class="active">HOME</a>
+        <a href="infinite-gallery.html" class="active" data-de="START">HOME</a>
         <details class="dropdown">
-            <summary>INDEX</summary>
+            <summary data-de="PROJEKTE">PROJECTS</summary>
             <ul class="dropdown-list">
-                <li><a href="#">CANCEROUS</a></li>
+                <li><a href="cancerous.html">CANCEROUS</a></li>
                 <li><a href="toutbouge.html">TOUT BOUGE</a></li>
-                <li><a href="#">CMY</a></li>
-                <li><a href="#">TRAFFIC JAM</a></li>
-                <li><a href="#">NEVER EAT SOGGY WAFFLES</a></li>
-                <li><a href="#">TIMELESS DESIGN</a></li>
+                <li><a href="cmy.html">CMY</a></li>
+                <li><a href="trafficjam.html">TRAFFIC JAM</a></li>
+                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a></li>
+                <li><a href="timelessdesign.html">TIMELESS DESIGN</a></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a></li>
-                <li><a href="#">COOPERATE DESIGN</a></li>
-                <li><a href="#">FANFARE</a></li>
-                <li><a href="#">ORGANIC MATTER</a></li>
-                <li><a href="#">EXPERIMENTAL</a></li>
+                <li><a href="cooperatedesign.html">COOPERATE DESIGN</a></li>
+                <li><a href="fanfare.html">FANFARE</a></li>
+                <li><a href="organicmatter.html">ORGANIC MATTER</a></li>
+                <li><a href="experimental.html">???</a></li>
             </ul>
         </details>
-        <a href="about.html">ABOUT</a>
+        <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
   <div class="scrollbar"><div class="thumb"></div></div>
@@ -106,22 +113,51 @@
     const MAX_STEP = 0.5;    // top speed of the gallery: frames per screen refresh (lower = fewer skipped frames)
     const LOOSE_MIN = 0.2;   // boxes never slow down below this share of their normal speed (higher = fewer frozen/hidden boxes)
     // 1. THE PATH: every spot a box can sit in, measured in grid cells.
-    //    It snakes: row 1 goes left -> right, row 2 right -> left, row 3 left -> right,
-    //    then the big preview, then off the right edge.
+    //    It's an L: down the left side, then along the bottom, then into the big preview,
+    //    then off the right edge.
     const spots = [];
-    spots.push({ col: 3, row: -3, w: 1, h: 1 }); // start: hidden above the top edge
 
-    const PER_ROW = 12;
-    for (let row = 0; row < 3; row++) {
-      const count = row === 2 ? 8 : PER_ROW; // last row is shorter, the big box sits there
-      for (let c = 0; c < count; c++) {
-        const col = row % 2 === 0 ? c : PER_ROW - 1 - c; // snake direction
-        spots.push({ col: 3 + col * 2, row: 1 + row * 2, w: 1, h: 1 });
-      }
-    }
+    // THE L: the boxes come in from above, go down the left side
+    // and then right along the bottom - towards the big preview.
+    const L_LEFT = 3;    // column of the L's upright line
+    const L_TOP = 2;     // row where the upright line starts
+    const L_HEIGHT = 12; // length of the upright line, in cells
+    const L_WIDTH = 12;  // length of the bottom line, in cells
+    const L_GAP = 2;     // distance from one box to the next, in cells (2 = one empty cell between)
 
-    spots.push({ col: 19, row: 5, w: 9, h: 12 });  // the big preview
-    spots.push({ col: 32, row: 10, w: 18, h: 24 });  // end: off the right edge, small again
+    // (not called "top"/"left": the browser already uses those names)
+    const lLeft = L_LEFT;
+    const lTop = L_TOP;
+    const lBottom = L_TOP + L_HEIGHT;
+    const lRight = L_LEFT + L_WIDTH;
+
+    spots.push({ col: lLeft, row: -3, w: 1, h: 1 }); // start: hidden above the top of the L
+
+    for (let r = lTop; r <= lBottom; r += L_GAP) spots.push({ col: lLeft, row: r, w: 1, h: 1 }); // upright line, top -> bottom (incl. the corner)
+    for (let c = lLeft + L_GAP; c <= lRight; c += L_GAP) spots.push({ col: c, row: lBottom, w: 1, h: 1 }); // bottom line, left -> right
+
+    // The big preview and the end spot STAND ON THE SAME LINE as the bottom row of the L
+    // (their bottom edge = the bottom edge of the small squares).
+    const BASELINE = lBottom + 1; // the line the bottom row stands on
+    // THE BIG PREVIEW: an area the picture fits into without cropping, centred on PREVIEW_CENTRE.
+    // Upright pictures fill its height (12 cells), wide ones its width (up to PREVIEW_W cells),
+    // so wide pictures use more cells - spreading out to both sides.
+    // It never overlaps the small boxes: it starts at least PREVIEW_GAP after the last one.
+    const PREVIEW_GAP = 1;                           // empty cells between the last small box and the preview (1 cell = 50px)
+    const PREVIEW_LEFT = lRight + 1 + PREVIEW_GAP;   // furthest left it may start (column 17)
+    const PREVIEW_RIGHT = 29;                        // furthest right it may end (1 cell before the screen edge)
+    const PREVIEW_W = PREVIEW_RIGHT - PREVIEW_LEFT;  // widest a picture can get (12 cells)
+    const PREVIEW_H = 12;                            // tallest a picture can get (cells)
+    const PREVIEW_CENTRE = 22.25;                    // the column the preview is centred on (if there's room)
+    spots.push({ col: PREVIEW_LEFT, row: BASELINE - PREVIEW_H, w: PREVIEW_W, h: PREVIEW_H, centre: PREVIEW_CENTRE, minLeft: PREVIEW_LEFT, maxRight: PREVIEW_RIGHT }); // the big preview
+    spots.push({ col: 32, row: BASELINE - 24, w: 18, h: 24 }); // end: off the right edge
+
+    // WIGGLE: while you scroll, the beginning of the path (the upright line of the L)
+    // sways from side to side - stronger at the top, calm at the corner.
+    const WIGGLE = 0.5;          // how far the boxes sway, in grid cells (0 = off)
+    const WIGGLE_PACE = 0.008;   // how fast they sway (higher = more nervous)
+    const WIGGLE_KICK = 2;       // how quickly a little scrolling already gives the full sway
+    const WIGGLE_SPOTS = L_HEIGHT / L_GAP + 1; // how many spots from the start wiggle (= the upright line)
 
     const COUNT = spots.length; // one box per spot
     const TOTAL = 100;          // how many frames the gallery has in total
@@ -141,10 +177,45 @@
       36: { src: 'data/ToutBouge07.webp', link: 'toutbouge.html' },
       42: { src: 'data/Layout35.jpg' },
       48: { src: 'data/Layout36.jpg' },
+      // CANCEROUS - spread in between
+      4:  { src: 'data/cancerous01.webp', link: 'cancerous.html' },
+      15: { src: 'data/cancerous11.webp', link: 'cancerous.html' },
+      27: { src: 'data/Asset 2.webp',     link: 'cancerous.html' },
+      40: { src: 'data/cancerous18.webp', link: 'cancerous.html' },
     };
 
-    // Load all images right away, so they don't flicker in while scrolling
-    Object.values(IMAGES).forEach((image) => (new Image().src = image.src));
+    // Load all images right away, so they don't flicker in while scrolling,
+    // and remember each image's own format (width / height)
+    Object.values(IMAGES).forEach((image) => {
+      const img = new Image();
+      img.onload = () => (image.aspect = img.naturalWidth / img.naturalHeight);
+      img.src = image.src;
+    });
+
+    // FORMAT of a frame: its picture's width / height (coloured boxes stay square)
+    function aspectOf(frame) {
+      const image = IMAGES[frame];
+      return (image && image.aspect) || 1;
+    }
+
+    // SMALL PICTURES: limits, in grid cells (1 cell = 50px on a 1500px wide screen)
+    const SMALL_MAX_W = 1;   // never wider than this
+    const SMALL_MAX_H = 1.5; // never taller than this (75px) - very tall pictures get narrower instead
+
+    // SIZE of a picture in a spot, keeping its own format (in grid cells):
+    //   small spots (1 cell wide): SMALL_MAX_W wide, the height follows the format,
+    //     but never taller than SMALL_MAX_H (then it gets narrower, the format stays)
+    //   big spots (the preview, the end): as big as fits in the spot without cropping
+    //     -> wide pictures fill its width, tall pictures fill its height
+    function sizeIn(spot, aspect) {
+      if (spot.w === 1) {
+        const h = SMALL_MAX_W / aspect;
+        if (h > SMALL_MAX_H) return { w: SMALL_MAX_H * aspect, h: SMALL_MAX_H };
+        return { w: SMALL_MAX_W, h };
+      }
+      if (aspect > spot.w / spot.h) return { w: spot.w, h: spot.w / aspect };
+      return { w: spot.h * aspect, h: spot.h };
+    }
 
     // 2. Create the colored boxes (these replace the photos).
     //    There are only COUNT boxes; they get reused for all TOTAL frames.
@@ -157,10 +228,19 @@
       boxes.push(box);
 
       // CLICK: boxes are reused for different frames, so look up
-      // which frame this box is showing right now, and open its link
+      // which frame this box is showing right now.
+      //   - small box: the gallery glides until this frame sits in the big preview
+      //   - the big preview: open its project page
+      // (the frame in the big preview is always current + 1)
       el.addEventListener('click', () => {
-        const image = IMAGES[box.frame];
-        if (image && image.link) location.href = image.link;
+        const inPreview = box.frame === Math.round(current) + 1 && Math.abs(target - current) < 0.5;
+        if (inPreview) {
+          const image = IMAGES[box.frame];
+          if (image && image.link) location.href = image.link;
+        } else {
+          clearTimeout(stopTimer); // a wheel snap from before shouldn't interfere
+          target = limit(box.frame - 1);
+        }
       });
     }
 
@@ -217,13 +297,35 @@
       return a + (b - a) * t;
     }
 
-    // Turn a point between spot a and spot b (in grid cells) into pixels
-    function toPixels(a, b, t) {
+    // TOP EDGE of a picture in a spot (in grid cells):
+    //   small spots: the top edge is the reference line - taller pictures grow DOWNWARDS
+    //   big spots: the picture stands on the spot's bottom line (grows upwards and to the right)
+    function topIn(spot, size) {
+      return spot.w === 1 ? spot.row : spot.row + spot.h - size.h;
+    }
+
+    // LEFT EDGE of a picture in a spot (in grid cells):
+    //   spots with a "centre" (the big preview): the picture is centred on that column,
+    //     so a wide picture spreads out to both sides and uses more cells
+    //   all others: the spot's column
+    //     (but it never starts left of minLeft or ends right of maxRight - then it shifts over)
+    function leftIn(spot, size) {
+      if (spot.centre == null) return spot.col;
+      const left = spot.centre - size.w / 2;
+      return Math.max(spot.minLeft, Math.min(spot.maxRight - size.w, left));
+    }
+
+    // Turn a point between spot a and spot b (in grid cells) into pixels.
+    // aspect: the picture's format - its size in each spot comes from sizeIn() above,
+    // its edges from leftIn() / topIn(), and in between everything changes smoothly.
+    function toPixels(a, b, t, aspect = 1) {
+      const sa = sizeIn(a, aspect);
+      const sb = sizeIn(b, aspect);
       return {
-        x: mix(a.col, b.col, t) * CELL,
-        y: mix(a.row, b.row, t) * CELL,
-        w: mix(a.w, b.w, t) * CELL,
-        h: mix(a.h, b.h, t) * CELL,
+        x: mix(leftIn(a, sa), leftIn(b, sb), t) * CELL,
+        y: mix(topIn(a, sa), topIn(b, sb), t) * CELL,
+        w: mix(sa.w, sb.w, t) * CELL,
+        h: mix(sa.h, sb.h, t) * CELL,
       };
     }
 
@@ -252,7 +354,20 @@
         const t = pos - from;
         // From the last spot (off the right) never travel back across the screen
         const next = from === COUNT - 1 ? spots[from] : spots[from + 1];
-        let goal = toPixels(spots[from], next, t);
+        const aspect = aspectOf(box.frame); // this box's picture format
+        let goal = toPixels(spots[from], next, t, aspect);
+
+        // WIGGLE: sway the beginning of the path while scrolling.
+        //   reach: 1 at the top of the L, fading to 0 at the corner
+        //   swing: two waves mixed, so it looks irregular rather than neat
+        //   scrolling: 0 when the gallery stands still -> a straight line again
+        const reach = Math.max(0, Math.min(1, 1 - (pos - 1) / (WIGGLE_SPOTS - 1)));
+        if (reach > 0 && WIGGLE) {
+          const now = performance.now() * WIGGLE_PACE;
+          const swing = (Math.sin(now + pos * 1.3) + 0.6 * Math.sin(now * 2.3 + pos * 2.1)) / 1.6;
+          const scrolling = Math.min(1, speed * WIGGLE_KICK);
+          goal.x += swing * WIGGLE * reach * scrolling * CELL;
+        }
 
         // First frame: put the box straight in place
         if (box.lap === null) {
@@ -267,7 +382,7 @@
         let leaving = false;
         if (lap !== box.lap) {
           const edgeSpot = lap > box.lap ? spots[COUNT - 1] : spots[0];
-          const edge = toPixels(edgeSpot, edgeSpot, 0);
+          const edge = toPixels(edgeSpot, edgeSpot, 0, aspect);
           const outOfSight = box.x > innerWidth || box.y + box.h < 0;
           if (outOfSight || Math.hypot(edge.x - box.x, edge.y - box.y) < CELL) {
             Object.assign(box, goal);
@@ -287,14 +402,15 @@
           box.el.style.visibility = exists ? 'visible' : 'hidden';
           const image = IMAGES[frame];
           if (image) {
-            // this frame has a picture: fill the box with it, cropped to fit
+            // this frame has a picture: the box has its format, so it shows completely
             box.el.style.background = `url("${image.src}") center / cover no-repeat`;
           } else {
             // no picture: coloured box like before
             box.el.style.background = `hsl(${(frame * 360) / TOTAL}, 60%, 60%)`;
           }
-          // hand cursor only on boxes that lead somewhere
-          box.el.style.cursor = image && image.link ? 'pointer' : 'default';
+          // hand cursor on every box: small ones move into the preview,
+          // the preview opens its project
+          box.el.style.cursor = 'pointer';
         }
 
         // SMOOTH TRAIL: the front of the snake follows closely, and each box
@@ -315,6 +431,8 @@
         // when it arrives the bend is 0 and it sits exactly in the grid
         const distance = Math.hypot(goal.x - box.x, goal.y - box.y);
 
+        // bigger pictures in front of smaller ones (1-9: always below the nav, which is 10)
+        box.el.style.zIndex = 1 + Math.min(8, Math.floor(box.w / CELL));
         box.el.style.width = box.w + 'px';
         box.el.style.height = box.h + 'px';
         box.el.style.transform = `translate(${box.x}px, ${box.y - distance * CURL * loose}px)`;

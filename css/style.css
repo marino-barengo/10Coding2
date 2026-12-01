@@ -1,15 +1,23 @@
+/* SPACE BETWEEN THE NAV TITLES: half the gap on each side of every title.
+   12px -> 24px between the boxes. Change this one number to move them closer / further apart. */
+:root{
+    --nav-gap: 12px;
+}
+
 .nav{
     position: fixed;
     top: 15px;
     left: 0;
+    right: 0;                   /* full width, so the middle column can sit in the centre */
     z-index: 10;                /* keeps the nav above the video */
     mix-blend-mode: difference; /* blends the whole nav with the video behind it */
 
-    /* 3 columns: HOME | INDEX (or the project title) | ABOUT
-       The first column always ends at the same spot (just left of the middle),
-       so HOME and INDEX never move - a longer project title only pushes ABOUT. */
+    /* 3 columns: HOME | PROJECTS (or the project title) | ABOUT
+       The two outer columns are always equally wide (1fr each), so the middle
+       word is always in the centre of the screen. When it gets longer or shorter,
+       HOME and ABOUT both move out / in by half the difference. */
     display: grid;
-    grid-template-columns: calc(50vw - 60px) auto auto;
+    grid-template-columns: 1fr auto 1fr;
     align-items: start;
     pointer-events: none;       /* the empty part of the nav doesn't block clicks ... */
 }
@@ -19,13 +27,16 @@
 .nav > a:first-child{
     justify-self: end;          /* HOME sits at the right end of the first column */
 }
+.nav > a:last-of-type{
+    justify-self: start;        /* ABOUT sits at the left end of the last column */
+}
 
 .nav a,
 .dropdown summary{
 color: white;                   /* white + difference = inverted colour of the background */
 text-decoration: none;
 font-size: 13px;
-margin: 0 30px;
+margin: 0 var(--nav-gap);
 font-family: Helvetica, sans-serif;
 padding: 2px 4px;               /* on EVERY link, not only the active one,
                                    so the titles never shift when the box moves */
@@ -50,7 +61,7 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 .dropdown{
     display: inline-block;
     position: relative;         /* the list below is placed relative to INDEX */
-    margin: 0 30px;             /* same spacing as the other titles */
+    margin: 0 var(--nav-gap);   /* same spacing as the other titles */
 }
 
 .dropdown summary{
@@ -78,6 +89,8 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
    (js/nav.js sets the width to whichever word is showing) */
 .dropdown summary{
     white-space: nowrap;
+    overflow: hidden;           /* the words only show inside the box - sliding in/out
+                                   or a longer word while the box grows is cut off at its edge */
     transition: width 0.4s cubic-bezier(0.65, 0, 0.35, 1);
 }
 .swap > span{
@@ -179,6 +192,8 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     padding: 130px 0 0 0;       /* distance from INDEX down to the first project */
     list-style: none;
     white-space: nowrap;        /* long titles stay on one line */
+    pointer-events: none;       /* the empty part of the list lies over PROJECTS -
+                                   let clicks through, so PROJECTS can close it again */
 }
 
 /* the vertical line: from INDEX down to the middle of the last project */
@@ -205,6 +220,7 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* each project */
 .dropdown-list li{
+    pointer-events: auto;       /* ...but the projects themselves stay clickable */
     position: relative;
     padding-left: 28px;         /* room for its little line */
     line-height: 20px;          /* distance between the projects */
@@ -414,6 +430,35 @@ body{
     
 }
 
+/* first image / video shown COMPLETE instead of cropped to fill the screen
+   (e.g. an upright video): <div class="image-1 whole"> - empty space left and right */
+.image-1.whole img,
+.image-1.whole video{
+    object-fit: contain;
+}
+
+/* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
+/* Same 6 columns as the gallery. A paragraph is never wider than 3 of the 6 columns
+   and sits in the middle of the page (3 columns can't start on a column line when
+   centred, so the width is calculated: 3 columns + the 2 gaps between them).
+   175px above it (to the video) - the 175px below it comes from the gallery's padding. */
+.project-text{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    column-gap: 10px;
+    padding: 175px 10px 0;
+}
+.project-text p{
+    grid-column: 1 / -1;         /* the whole row ... */
+    justify-self: center;        /* ... centred in it ... */
+    width: 100%;
+    max-width: calc((100% - 50px) / 2 + 20px);   /* ... at most 3/6: (row - 5 gaps) / 6 * 3 + 2 gaps */
+    margin: 0;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 18px;           /* same as the about text */
+}
+
 /* ---------- GALLERY ---------- */
 
 .gallery{
@@ -423,10 +468,14 @@ body{
         ".     img02 img02 img02 img02 .    "   /* pattern: centered */
         "img03 img03 img03 img04 img04 img04"   /* image + video next to each other */
         ".     img05 img05 img05 img05 .    "   /* TOUT: centered */
-        "img06 img06 img06 img06 img06 img06";  /* crowd: full width */
-    row-gap: 200px;              /* space between rows (top/bottom) */
-    column-gap: 10px;            /* space between columns (sides) */
-    padding: 200px 10px;         /* top/bottom: gap to the video | left/right: page edge */
+        ".     img06 img06 img06 img06 .    ";  /* crowd: centered */
+    /* RULES: alone in a row = 4 of 6 columns, centered (". x x x x .")
+              two next to each other = 3 + 3 columns
+              side by side: 10px apart, and 10px from the page edge
+              above and below every image: 175px */
+    row-gap: 175px;              /* space between the rows (top / bottom) */
+    column-gap: 10px;            /* space between images next to each other */
+    padding: 175px 10px;         /* top/bottom: space to the video and below the last image | left/right: page edge */
     align-items: start;          /* images next to each other line up at the top */
 }
 
@@ -454,6 +503,41 @@ body{
     width: 100%;
     aspect-ratio: 3 / 4;         /* same portrait shape for both */
     object-fit: cover;           /* crop instead of stretching */
+}
+
+/* GALLERY WITHOUT NAMED AREAS (cancerous.html and new project pages):
+   <div class="gallery rows"> - each image just gets a class, rows follow the HTML order.
+     .single = alone in its row: columns 2-5 (4 of 6), centered
+     .half   = two next to each other: 3 + 3 columns
+     .full   = the entire width (all 6 columns) */
+.gallery.rows{
+    grid-template-areas: none;
+}
+.gallery .single{
+    grid-column: 2 / 6;
+}
+.gallery .full{
+    grid-column: 1 / -1;         /* all 6 columns: the entire width (10px from the page edges) */
+    width: 100%;
+}
+.gallery .half{
+    grid-column: span 3;
+    width: 100%;                 /* both fill their half exactly */
+    object-fit: cover;           /* if the screen height limits it: crop, don't squash */
+}
+
+/* grey stand-in for an image that isn't there yet */
+.placeholder{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #e5e5e5;
+    color: #888;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+}
+.gallery .placeholder{
+    aspect-ratio: 3 / 2;
 }
 
 /* box around the video: hides whatever sticks out */
@@ -508,6 +592,27 @@ body.dissolving .about{
     filter: url(#grain-dissolve);
 }
 
+/* ---------- BLUR (while the dropdown is open) ---------- */
+/* The other option: set MODE: 'blur' at the top of js/nav.js.
+   js/nav.js puts "blurred" on <body>; the same elements get soft. */
+:root{
+    --blur: 12px;               /* how blurry: higher = softer */
+}
+.image-1,
+.project-text,
+.gallery > *,
+.box,
+.about{
+    transition: filter 0.4s cubic-bezier(0.65, 0, 0.35, 1);   /* blur fades in and out */
+}
+body.blurred .image-1,
+body.blurred .project-text,
+body.blurred .gallery > *,
+body.blurred .box,
+body.blurred .about{
+    filter: blur(var(--blur));
+}
+
 /* ---------- SLIDING BOX (js/nav.js) ---------- */
 /* One box that slides between the titles, instead of a box behind each title. */
 .nav-box{
@@ -546,4 +651,113 @@ body.dissolving .about{
 .nav .dropdown.unswap .swap-new,
 .nav .dropdown.unswap.closing[open] .swap-new{
     animation: title-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+
+/* PAGE SLIDE (js/nav.js): until the new page starts sliding in, keep it hidden
+   (otherwise it flashes in its final spot for a moment). The nav stays visible. */
+html.page-entering body > :not(.nav):not(.lang-toggle){
+    visibility: hidden !important;   /* !important: the boxes on HOME set their own visibility */
+}
+
+/* ---------- PAGE SLIDE: the browser's own page transition ---------- */
+/* Between HOME and ABOUT the browser takes a picture of the old and the new page
+   and slides both AT THE SAME TIME. js/page-slide.js tells it the direction
+   ("from-right" / "from-left"); every other page change gets no animation.
+   Works in Chrome and Safari 18.2+ through a server (Live Server), not with file://. */
+@view-transition{
+    navigation: auto;
+}
+
+/* the nav and the language toggle are not part of the sliding picture: they stay put on top */
+.nav{
+    view-transition-name: site-nav;
+}
+.lang-toggle{
+    view-transition-name: lang-toggle;
+}
+/* ...and keeps its "difference" look while the pages slide underneath */
+::view-transition-group(site-nav),
+::view-transition-group(lang-toggle){
+    animation: none;
+    mix-blend-mode: difference;
+}
+::view-transition-image-pair(site-nav),
+::view-transition-image-pair(lang-toggle){
+    isolation: auto;
+}
+::view-transition-old(site-nav),
+::view-transition-old(lang-toggle){
+    display: none;              /* only the new nav, no cross-fade */
+}
+::view-transition-new(site-nav),
+::view-transition-new(lang-toggle){
+    animation: none;
+}
+
+/* the two pages: same speed and easing as the black box in the nav */
+::view-transition-old(root),
+::view-transition-new(root){
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+    animation-fill-mode: both;
+    mix-blend-mode: normal;
+}
+
+@keyframes page-out-left { to   { transform: translateX(-100%); } }
+@keyframes page-out-right{ to   { transform: translateX(100%); } }
+@keyframes page-in-right { from { transform: translateX(100%); } }
+@keyframes page-in-left  { from { transform: translateX(-100%); } }
+
+/* HOME -> ABOUT: new page comes in from the right, old one leaves to the left */
+html:active-view-transition-type(from-right)::view-transition-old(root){ animation-name: page-out-left; }
+html:active-view-transition-type(from-right)::view-transition-new(root){ animation-name: page-in-right; }
+/* ABOUT -> HOME: the other way */
+html:active-view-transition-type(from-left)::view-transition-old(root){ animation-name: page-out-right; }
+html:active-view-transition-type(from-left)::view-transition-new(root){ animation-name: page-in-left; }
+
+/* "reduce motion" switched on in the system: no slide */
+@media (prefers-reduced-motion: reduce){
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*){
+        animation: none !important;
+    }
+}
+
+/* ---------- LANGUAGE (js/lang.js) ---------- */
+/* Texts written twice (<p lang="en"> and <p lang="de">): only the chosen one shows */
+html[data-lang="en"] body [lang="de"],
+html[data-lang="de"] body [lang="en"]{
+    display: none;
+}
+
+/* the EN / DE toggle: top right, same height and look as the nav */
+.lang-toggle{
+    position: fixed;
+    top: 15px;                  /* same as the nav */
+    right: 10px;                /* same as the page edge of the gallery */
+    z-index: 10;
+    mix-blend-mode: difference; /* like the nav: inverts whatever is behind it */
+    display: flex;
+    gap: 4px;
+}
+.lang-toggle button{
+    all: unset;                 /* no default button look */
+    cursor: pointer;
+    color: white;               /* white + difference = inverted background */
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;           /* box is 19px tall, like the nav boxes */
+}
+/* the chosen language gets the box */
+.lang-toggle button.active{
+    background: white;
+    color: black;
+    cursor: default;
+}
+/* the other one flickers on hover, like the nav */
+.lang-toggle button:not(.active):hover{
+    animation: flicker 0.2s steps(1) infinite;
 }

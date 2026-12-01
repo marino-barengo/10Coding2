@@ -29,6 +29,7 @@ if (swapNew) {
 // Raising THRESHOLD makes more holes -> the image falls apart.
 
 const DISSOLVE = {
+  MODE: 'blur', // 'blur' = soft blur (strength in style.css: --blur) | 'grain' = crumble into specks
   GRAIN: 0.55, // size of the grain: higher = finer specks (photocopy), lower = coarser (screen print)
   STEPS: [0.2, 0.32, 0.42, 0.5, 0.56, 0.6], // threshold per step: the last one = how much is left
   STEP_TIME: 80, // ms per step - stuttering on purpose, like stop-motion (~12 fps)
@@ -82,6 +83,15 @@ const dissolve = (() => {
     boil = null;
   }
 
+  // BLUR instead: only switches a class, CSS does the blurring and its animation
+  if (DISSOLVE.MODE === 'blur') {
+    return {
+      in: () => document.body.classList.add('blurred'),
+      out: () => document.body.classList.remove('blurred'),
+      reset: () => document.body.classList.remove('blurred'),
+    };
+  }
+
   return {
     // crumble away, step by step
     in() {
@@ -108,6 +118,75 @@ const dissolve = (() => {
       stop();
       set(0);
       document.body.classList.remove('dissolving');
+    },
+  };
+})();
+
+// ---------- PAGE SLIDE (HOME <-> ABOUT) - part 2 ----------
+// Clicking a title further RIGHT in the nav (e.g. HOME -> ABOUT): the page slides out
+// to the left and the new page comes in from the right. Further LEFT: the other way.
+// Normally the browser does the sliding itself (see js/page-slide.js + css "PAGE SLIDE").
+// The code below is the backup for file:// and older browsers: it moves everything
+// except the nav with the CSS "translate" property.
+
+const PAGE_SLIDE_TIME = 450; // ms - same as SLIDE_TIME (the box), so both arrive together
+const PAGE_SLIDE_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+
+const pageSlide = (() => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // everything on the page except the nav (and scripts / the hidden filter)
+  const content = () => document.querySelectorAll('body > :not(.nav):not(.lang-toggle):not(script):not(svg)');
+  let running = [];
+
+  function slide(from, to) {
+    document.documentElement.style.overflowX = 'clip'; // no sideways scrollbar while sliding
+    running = [...content()].map((el) =>
+      el.animate([{ translate: from }, { translate: to }], {
+        duration: PAGE_SLIDE_TIME,
+        easing: PAGE_SLIDE_EASE,
+        fill: 'both',
+      })
+    );
+    // start right now (otherwise the very first frame shows the page without the slide)
+    running.forEach((a) => (a.currentTime = 0));
+    return Promise.all(running.map((a) => a.finished)).catch(() => {});
+  }
+
+  // position of a title in the nav: HOME 0, PROJECTS 1, ABOUT 2
+  function placeOf(el) {
+    const items = [...document.querySelectorAll('.nav > a, .nav > .dropdown')];
+    return items.findIndex((item) => item === el || item.contains(el));
+  }
+
+  // coming in: js/page-slide.js already read which side we come from.
+  // If the browser slides by itself (native), there's nothing to do here.
+  const PS = window.PAGE_SLIDE || { from: null, native: false };
+  const from = PS.from;
+  if (from && !calm && !PS.native) {
+    slide(from === 'right' ? '100vw 0' : '-100vw 0', '0 0').then(() => {
+      running.forEach((a) => a.cancel()); // back to normal, nothing left over
+      document.documentElement.style.overflowX = '';
+    });
+  }
+  document.documentElement.classList.remove('page-entering'); // now it may be seen (already off to the side)
+
+  // back button: the old page may still be pushed aside - put it back
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    running.forEach((a) => a.cancel());
+    document.documentElement.style.overflowX = '';
+  });
+
+  return {
+    // going out: slide away from the clicked title
+    out(link) {
+      if (calm) return;
+      const current = document.querySelector('.nav > a.active, .nav summary.active');
+      if (!current) return;
+      const goingRight = placeOf(link) > placeOf(current);
+      sessionStorage.setItem('pageSlideFrom', goingRight ? 'right' : 'left');
+      if (PS.native) return; // the browser slides both pages together (css "PAGE SLIDE")
+      slide('0 0', goingRight ? '-100vw 0' : '100vw 0');
     },
   };
 })();
@@ -149,9 +228,12 @@ const navBox = (() => {
         ? textWidth + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)
         : r.width;
 
+    // the middle word stays centred while its width changes, so measure from its centre
+    const left = textWidth != null ? r.left + r.width / 2 - width / 2 : r.left;
+
     if (instant) box.style.transition = 'none';
     box.style.opacity = 1;
-    box.style.left = r.left - navRect.left + shift + 'px';
+    box.style.left = left - navRect.left + shift + 'px';
     box.style.top = r.top - navRect.top + 'px';
     box.style.width = width + 'px';
     box.style.height = r.height + 'px';
@@ -186,6 +268,7 @@ const navBox = (() => {
       // so the next page doesn't jump. It tells us how far the clicked title will move.
       const shift = api.beforeLeave ? api.beforeLeave(link) : 0;
       to(link, null, false, shift);
+      pageSlide.out(link); // the page slides away sideways
       // if the dropdown is open, let it finish closing before the page changes
       const dropdownOpen = document.querySelector('.dropdown[open]');
       const delay = dropdownOpen ? Math.max(SLIDE_TIME, CLOSE_TIME) : SLIDE_TIME;
@@ -237,9 +320,22 @@ if (dropdown) {
     summary.offsetWidth; // apply now
     summary.style.transition = '';
   }
-  // project page: box fits the title from the start
-  fitBoxWithoutAnimation(summary.querySelector('.swap-new'));
+  // project page: box fits the title.
+  // Opened directly (e.g. from an image on HOME): start at PROJECTS and grow to the title
+  // together with the swap animation in style.css (.swap-old / .swap-new, 0.3s delay),
+  // so HOME and ABOUT slide apart instead of jumping.
+  const oldWord = summary.querySelector('.swap-old');
+  const newWord = summary.querySelector('.swap-new');
+  const playIntro = newWord && !document.documentElement.classList.contains('arrived');
+  fitBoxWithoutAnimation(playIntro ? oldWord : newWord);
   navBox.home(true);
+  if (playIntro) {
+    setTimeout(() => {
+      if (dropdown.open || navBox.isLeaving()) return; // you were faster than the intro
+      fitBoxTo(newWord);
+      navBox.home();
+    }, 300);
+  }
 
   // width of a word (INDEX / project title), or null if it doesn't exist
   const widthOf = (word) => (word ? word.getBoundingClientRect().width : null);
@@ -258,9 +354,11 @@ if (dropdown) {
     const after = widthOf(index);
     summary.style.width = after + 'px'; // CSS animates the shrinking
 
-    // only titles AFTER INDEX (= ABOUT) move
+    // the title stays centred, so HOME and ABOUT each move by half the difference:
+    // ABOUT (after it) moves left, HOME (before it) moves right
     const linkIsAfter = summary.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING;
-    return linkIsAfter ? after - before : 0;
+    const half = (after - before) / 2;
+    return linkIsAfter ? half : -half;
   };
 
   // Close with animation: add "closing", wait until the lines are gone, then really close
@@ -302,8 +400,11 @@ if (dropdown) {
   function prepareTitle(title) {
     let newTitle = summary.querySelector('.swap-new');
     if (!newTitle) {
+      // keep the word that's showing (PROJECTS or PROJEKTE, see js/lang.js)
+      const word = summary.textContent.trim();
       summary.innerHTML =
-        '<span class="swap"><span class="swap-old">INDEX</span><span class="swap-new"></span></span>';
+        '<span class="swap"><span class="swap-old"></span><span class="swap-new"></span></span>';
+      summary.querySelector('.swap-old').textContent = word;
       newTitle = summary.querySelector('.swap-new');
     }
     newTitle.textContent = title;
@@ -364,3 +465,4 @@ if (dropdown) {
     busy = false;
   });
 }
+

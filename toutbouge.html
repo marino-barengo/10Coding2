@@ -5,39 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TOUT BOUGE</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/nav.js" defer></script>
+    <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
 <body>
 
     <nav class="nav">
-        <a href="infinite-gallery.html">HOME</a>
+        <a href="infinite-gallery.html" data-de="START">HOME</a>
         <details class="dropdown">
             <summary class="active">
                 <span class="swap">
-                    <span class="swap-old">INDEX</span>
+                    <span class="swap-old" data-de="PROJEKTE">PROJECTS</span>
                     <span class="swap-new">TOUT BOUGE</span>
                 </span>
             </summary>
             <ul class="dropdown-list">
-                <li><a href="#">CANCEROUS</a></li>
+                <li><a href="cancerous.html">CANCEROUS</a></li>
                 <li><a href="toutbouge.html">TOUT BOUGE</a></li>
-                <li><a href="#">CMY</a></li>
-                <li><a href="#">TRAFFIC JAM</a></li>
-                <li><a href="#">NEVER EAT SOGGY WAFFLES</a></li>
-                <li><a href="#">TIMELESS DESIGN</a></li>
+                <li><a href="cmy.html">CMY</a></li>
+                <li><a href="trafficjam.html">TRAFFIC JAM</a></li>
+                <li><a href="nevereatsoggywaffles.html">NEVER EAT SOGGY WAFFLES</a></li>
+                <li><a href="timelessdesign.html">TIMELESS DESIGN</a></li>
                 <li><a href="nokia3410.html">NOKIA 3410</a></li>
-                <li><a href="#">COOPERATE DESIGN</a></li>
-                <li><a href="#">FANFARE</a></li>
-                <li><a href="#">ORGANIC MATTER</a></li>
-                <li><a href="#">EXPERIMENTAL</a></li>
+                <li><a href="cooperatedesign.html">COOPERATE DESIGN</a></li>
+                <li><a href="fanfare.html">FANFARE</a></li>
+                <li><a href="organicmatter.html">ORGANIC MATTER</a></li>
+                <li><a href="experimental.html">???</a></li>
             </ul>
         </details>
-        <a href="about.html">ABOUT</a>
+        <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
     <div class="image-1">
     <video src="data/Paris-2.mp4" autoplay muted loop playsinline></video>
     </div>
+
+  <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
+       lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
+  <div class="project-text">
+    <p lang="en">Time doesn’t stand still, and nowhere is that more obvious than in the Galerie Vivienne in Paris. Within a single century, this place has experienced birth, glory, decline and rebirth. It is a space defined by transformation. The mosaic floor, which runs through the entire gallery, became my medium – a surface walked on for generations, carrying the marks of time. The result is a publication that doesn’t just document the Galerie Vivienne – it tries to embody it.</p>
+    <p lang="de">Zeit steht nicht still, und nirgends zeigt sich dies deutlicher als in der Galerie Vivienne in Paris. Innerhalb eines einzigen Jahrhunderts erlebte dieser Ort Geburt, Glanz, Verfall und Wiedergeburt. Es ist ein Raum, der von Wandel geprägt ist.  Der Mosaikboden, der sich durch die gesamte Galerie zieht, wurde zu meinem Medium: eine Fläche, über die Generationen von Menschen hinweg gingen, und die die Spuren der Zeit trägt. Das Ergebnis ist eine Publikation, in welcher die diversen Epochen mit unterschiedlichen gestalterischen Mitteln verkörpert sind.</p>
+  </div>
 
   <div class="gallery">
     <img   class="img02" src="data/sqpiral-landscape.png" alt="Square pattern">
