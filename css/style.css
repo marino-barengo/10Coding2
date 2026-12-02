@@ -75,7 +75,7 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* ---------- PROJECT TITLE REPLACES INDEX ---------- */
 /* On a project page the summary holds two words stacked on top of each other:
-   the project title comes up from below and pushes INDEX up, out of the screen.
+   the project title glitches in where INDEX was, INDEX glitches out (see TITLE GLITCH below).
    (Only plays when you open the project page directly, e.g. from an image on HOME.
    Coming from the dropdown, the title already flew there - see js/nav.js.) */
 
@@ -97,69 +97,67 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     grid-area: 1 / 1;           /* same cell for both */
 }
 
-@keyframes swap-out{
-    from{ transform: translateY(0); }
-    to  { transform: translateY(-60px); }   /* pushed up, out of the screen */
+/* TITLE GLITCH: the words don't slide any more - they swap in place with a glitch
+   (like the PREVIOUS / NEXT cursor): flicker, jump sideways, cut into slices.
+   js/title-glitch.js scrambles the letters at the same time, from the middle of the word outwards.
+   Every title change below uses these two. */
+@keyframes title-glitch-in{
+    0%  { opacity: 0; transform: none; }
+    20% { opacity: 1;   translate: 4px 0;  clip-path: inset(0 0 55% 0); }
+    35% { opacity: 0; }
+    50% { opacity: 1;   translate: -3px 0; clip-path: inset(45% 0 0 0); }
+    65% { opacity: 0.4; translate: 2px 0;  clip-path: inset(20% 0 30% 0); }
+    80% { opacity: 1;   translate: -1px 0; clip-path: none; }
+    100%{ opacity: 1; transform: none; translate: 0; clip-path: none; }
 }
-@keyframes swap-in{
-    from{ transform: translateY(100%); }    /* starts right below INDEX */
-    to  { transform: translateY(0); }
+@keyframes title-glitch-out{
+    0%  { opacity: 1; transform: none; }
+    15% { translate: -4px 0; clip-path: inset(50% 0 0 0); }
+    30% { opacity: 0; }
+    45% { opacity: 1;   translate: 3px 0;  clip-path: inset(0 0 40% 0); }
+    60% { opacity: 0.3; translate: -2px 0; clip-path: inset(30% 0 20% 0); }
+    75% { opacity: 1;   translate: 1px 0;  clip-path: none; }
+    90% { opacity: 0; }
+    100%{ opacity: 0; transform: none; translate: 0; clip-path: none; }
 }
 
 .swap-old{
-    animation: swap-out 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+    animation: title-glitch-out 0.5s steps(1) 0.3s both;
 }
 .swap-new{
-    animation: swap-in 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+    animation: title-glitch-in 0.5s steps(1) 0.3s both;
 }
 
 /* title is in place (arrived from the dropdown, or the first animation is done):
-   no animation, INDEX waits above the screen, the title sits in the box */
-.arrived .swap-old{ animation: none; transform: translateY(-60px); }
+   no animation, INDEX is hidden, the title sits in the box */
+.arrived .swap-old{ animation: none; opacity: 0; }
 .arrived .swap-new{ animation: none; }
 
-/* DROPDOWN OPENS on a project page: INDEX comes back down and pushes the title out */
-@keyframes index-return{
-    from{ transform: translateY(-60px); }
-    to  { transform: translateY(0); }
-}
-@keyframes title-leave{
-    from{ transform: translateY(0);    opacity: 1; }
-    to  { transform: translateY(100%); opacity: 0; }
-}
+/* DROPDOWN OPENS on a project page: INDEX glitches back in, the title glitches out */
 .dropdown[open] .swap-old{
-    animation: index-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation: title-glitch-in 0.4s steps(1) both;
 }
 .dropdown[open] .swap-new{
-    animation: title-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation: title-glitch-out 0.4s steps(1) both;
 }
 
-/* DROPDOWN CLOSES: the title comes back and pushes INDEX up again */
-@keyframes index-leave{
-    from{ transform: translateY(0); }
-    to  { transform: translateY(-60px); }
-}
-@keyframes title-return{
-    from{ transform: translateY(100%); opacity: 0; }
-    to  { transform: translateY(0);    opacity: 1; }
-}
+/* DROPDOWN CLOSES: the title glitches back in, INDEX glitches out again */
 .dropdown.closing[open] .swap-old{
-    animation: index-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+    animation: title-glitch-out 0.4s steps(1) 0.2s both;
 }
 .dropdown.closing[open] .swap-new{
-    animation: title-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+    animation: title-glitch-in 0.4s steps(1) 0.2s both;
 }
 
 /* a project was just chosen (js/nav.js): for one moment everything holds still -
-   INDEX in the box, the chosen title waiting hidden below it.
+   INDEX in the box, the chosen title waiting hidden.
    Right after, "closing" plays the swap above with the new title. */
 .dropdown.choosing[open] .swap-old{
     animation: none;
-    transform: translateY(0);
+    opacity: 1;
 }
 .dropdown.choosing[open] .swap-new{
     animation: none;
-    transform: translateY(100%);
     opacity: 0;
 }
 
@@ -946,11 +944,11 @@ body.pixelated .nokia-stage{
    The second selector wins over the closing animation, in case the dropdown was open. */
 .nav .dropdown.unswap .swap-old,
 .nav .dropdown.unswap.closing[open] .swap-old{
-    animation: index-return 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation: title-glitch-in 0.4s steps(1) both;
 }
 .nav .dropdown.unswap .swap-new,
 .nav .dropdown.unswap.closing[open] .swap-new{
-    animation: title-leave 0.4s cubic-bezier(0.65, 0, 0.35, 1) both;
+    animation: title-glitch-out 0.4s steps(1) both;
 }
 
 
@@ -1264,4 +1262,82 @@ html:has(body.no-scroll),
 body.no-scroll{
     height: 100%;
     overflow: hidden;
+}
+
+/* ---------- SQUARE CURSOR (js/cursor.js) ---------- */
+/* a black square instead of the mouse pointer; over something clickable it grows */
+:root{
+    --cursor-size: 6px;          /* the normal square */
+    --cursor-hover: 16px;        /* over something clickable */
+    --cursor-speed: 0.25s;       /* how fast it grows / shrinks back */
+}
+html.has-square-cursor,
+html.has-square-cursor *{
+    cursor: none !important;     /* the normal pointer is hidden */
+}
+.square-cursor{
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 30;                 /* above everything */
+    pointer-events: none;
+    width: var(--cursor-size);
+    height: var(--cursor-size);
+    margin: calc(var(--cursor-size) / -2) 0 0 calc(var(--cursor-size) / -2);   /* centred on the mouse point */
+    background: white;           /* white + "difference" = black on white, white on black (like the nav) */
+    mix-blend-mode: difference;
+    opacity: 0;
+    transition: width var(--cursor-speed) cubic-bezier(0.2, 0.8, 0.2, 1),
+                height var(--cursor-speed) cubic-bezier(0.2, 0.8, 0.2, 1),
+                margin var(--cursor-speed) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.square-cursor.shown{
+    opacity: 1;
+}
+.square-cursor.big{
+    width: var(--cursor-hover);
+    height: var(--cursor-hover);
+    margin: calc(var(--cursor-hover) / -2) 0 0 calc(var(--cursor-hover) / -2);
+}
+/* in the PREVIOUS / NEXT columns the label is the cursor - no square there */
+html.edge-zone .square-cursor{
+    opacity: 0;
+}
+
+/* GLITCH between the square cursor and PREVIOUS / NEXT (js/project-nav.js adds "cursor-glitch")
+   0.28s - keep the same as GLITCH_TIME in js/project-nav.js */
+html.cursor-glitch .square-cursor{
+    animation: square-glitch 0.28s steps(1);
+}
+html.cursor-glitch .edge-cursor{
+    animation: label-glitch 0.28s steps(1);
+}
+/* the square: flickers, jumps sideways and gets squashed / stretched */
+@keyframes square-glitch{
+    0%  { opacity: 1;   translate: 4px 0;    scale: 2.6 0.4; }
+    14% { opacity: 0; }
+    28% { opacity: 1;   translate: -5px 1px; scale: 0.5 1.9; }
+    42% { opacity: 0.3; translate: 3px -2px; scale: 1.7 1; }
+    57% { opacity: 1;   translate: -2px 0;   scale: 1 0.3; }
+    71% { opacity: 0; }
+    85% { opacity: 1;   translate: 1px 1px;  scale: 1.3 1; }
+}
+/* the word: jumps sideways, cut into slices, flickers */
+@keyframes label-glitch{
+    0%  { left: 5px;  clip-path: inset(0 0 55% 0); }
+    18% { left: -4px; clip-path: inset(45% 0 0 0); }
+    36% { opacity: 0; }
+    50% { opacity: 1; left: 2px;  clip-path: inset(20% 0 35% 0); }
+    68% { left: -1px; clip-path: inset(0 0 0 30%); }
+    84% { opacity: 0.4; left: 0;  clip-path: none; }
+}
+
+/* TITLE GLITCH ON PREVIOUS / NEXT (js/project-nav.js): the project title in the nav
+   glitches out on the old page and the new title glitches in on the new one
+   (the same glitch as opening / closing the dropdown, see "TITLE GLITCH" at the top) */
+html.title-leave .nav .swap-new{
+    animation: title-glitch-out 0.4s steps(1) both;
+}
+html.title-arrive .nav .swap-new{
+    animation: title-glitch-in 0.4s steps(1) both;
 }
