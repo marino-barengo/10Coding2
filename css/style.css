@@ -399,13 +399,19 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* ---------- INDEX PAGE ---------- */
 
+/* THE GRID LINES are switched off (transparent) - the layout still follows the grid.
+   To see them again: --grid-line: rgba(230, 80, 80, 0.25); (pink) */
+:root{
+    --grid-line: transparent;
+}
+
 /* 50 x 50px pink grid (the one home used to have), on pages with <body class="grid-page">
    (the ?#@!+/ page). Change --grid-cell for bigger / smaller squares. */
 .grid-page{
     --grid-cell: 50px;
     background-image:
-        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: var(--grid-cell) var(--grid-cell);
     min-height: 100vh;              /* grid covers the whole screen, even with little content */
 }
@@ -448,8 +454,8 @@ html:has(body.thumbs-page){
 .index-page{
     background-color: white;
     background-image:
-        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
     background-size: 30px 30px;     /* size of one grid cell */
     min-height: 100vh;              /* grid covers the whole screen, even with little content */
 }
@@ -789,6 +795,20 @@ html{
 .gallery .steps .bottom-left{ grid-column: 1; grid-row: 2; }
 .gallery .steps .bottom-right{ grid-column: 2; grid-row: 2; }
 
+/* COLLAGE (trafficjam.html): drawings placed freely over all 6 columns.
+   Each <img> gets left / top / width in % in its style="..." (see the page). */
+.gallery .collage{
+    grid-column: 1 / -1;
+    position: relative;
+    width: 100%;
+}
+.gallery .collage img{
+    position: absolute;
+    height: auto;                /* the height follows the drawing's format */
+    max-width: none;
+    max-height: none;
+}
+
 /* three next to each other: 2 + 2 + 2 columns */
 .gallery .third{
     grid-column: span 2;
@@ -982,7 +1002,7 @@ body.pixelated .nokia-stage{
 
 /* PAGE SLIDE (js/nav.js): until the new page starts sliding in, keep it hidden
    (otherwise it flashes in its final spot for a moment). The nav stays visible. */
-html.page-entering body > :not(.nav):not(.lang-toggle):not(.sound-toggle){
+html.page-entering body > :not(.nav):not(.lang-toggle):not(.sound-toggle):not(.square-cursor){
     visibility: hidden !important;   /* !important: the boxes on HOME set their own visibility */
 }
 
@@ -1005,16 +1025,21 @@ html.page-entering body > :not(.nav):not(.lang-toggle):not(.sound-toggle){
 .sound-toggle{
     view-transition-name: sound-toggle;
 }
+.square-cursor{
+    view-transition-name: square-cursor;   /* the cursor stays put too, it doesn't flicker with the page */
+}
 /* ...and keeps its "difference" look while the pages slide underneath */
 ::view-transition-group(site-nav),
 ::view-transition-group(lang-toggle),
-::view-transition-group(sound-toggle){
+::view-transition-group(sound-toggle),
+::view-transition-group(square-cursor){
     animation: none;
     mix-blend-mode: difference;
 }
 ::view-transition-image-pair(site-nav),
 ::view-transition-image-pair(lang-toggle),
-::view-transition-image-pair(sound-toggle){
+::view-transition-image-pair(sound-toggle),
+::view-transition-image-pair(square-cursor){
     isolation: auto;
 }
 ::view-transition-old(site-nav),
@@ -1024,7 +1049,9 @@ html.page-entering body > :not(.nav):not(.lang-toggle):not(.sound-toggle){
 }
 ::view-transition-new(site-nav),
 ::view-transition-new(lang-toggle),
-::view-transition-new(sound-toggle){
+::view-transition-new(sound-toggle),
+::view-transition-old(square-cursor),
+::view-transition-new(square-cursor){   /* cursor: old and new both stay (same spot) - no gap if the new page draws it a moment later */
     animation: none;
 }
 

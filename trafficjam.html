@@ -70,9 +70,25 @@
        Replace each grey stand-in with an image, e.g.:
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <div class="gallery rows">
+    <!-- the earlier images (to bring one back, move it out of this comment):
     <img class="single" src="data/trafficjam04.webp" alt="Traffic Jam - brochure spread">
     <img class="single" src="data/Bus3D.webp" alt="Traffic Jam - bus drawing">
-    <img class="single" src="data/PiktoTrain.webp" alt="Traffic Jam - train pictogram"> <!-- small file: shown at its own size, centred -->
+    <img class="single" src="data/PiktoTrain.webp" alt="Traffic Jam - train pictogram">
+    -->
+
+    <!-- COLLAGE: the drawings scattered over the 6 columns, like the reference layout.
+         Each one: left / top = where its top-left corner sits, width = how wide it is -
+         all in % of the collage (left and width of its width, top of its height).
+         aspect-ratio = the collage's own shape (width / height). -->
+    <div class="collage" style="aspect-ratio: 284 / 600">
+      <img src="rightdata/trafficjamprojectpage03.webp" style="left: 60.56%; top: 7%;     width: 21.83%" alt="Traffic Jam - father and child">
+      <img src="rightdata/trafficjamprojectpage01.webp" style="left: 0%;     top: 17.17%; width: 42.25%" alt="Traffic Jam - bus">
+      <img src="rightdata/trafficjamprojectpage07.webp" style="left: 45.77%; top: 30.33%; width: 54.23%" alt="Traffic Jam - tram">
+      <img src="rightdata/trafficjamprojectpage02.webp" style="left: 7.75%;  top: 42%;    width: 38.03%" alt="Traffic Jam - road worker">
+      <img src="rightdata/trafficjamprojectpage05.webp" style="left: 6.34%;  top: 65.33%; width: 38.03%" alt="Traffic Jam - car">
+      <img src="rightdata/trafficjamprojectpage06.webp" style="left: 52.82%; top: 65.5%;  width: 26.76%" alt="Traffic Jam - cyclist">
+      <img src="rightdata/trafficjamprojectpage04.webp" style="left: 15.14%; top: 86.67%; width: 22.18%" alt="Traffic Jam - train pictogram">
+    </div>
   </div>
 
   <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).

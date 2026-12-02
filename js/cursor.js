@@ -2,6 +2,8 @@
 // Over something clickable (links, buttons, the dropdown, the thumbnails, ...) it grows.
 // Sizes and speed: see "SQUARE CURSOR" in style.css.
 // Only with a real mouse - on phones / tablets nothing changes.
+// Reloading or opening another page: it stays where it was (and keeps its size) -
+// no waiting for the mouse to move before it shows up again.
 
 (() => {
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
@@ -29,13 +31,41 @@
     return false;
   }
 
-  addEventListener('pointermove', (e) => {
+  let last = null;   // where it is now: { x, y, big } - or null when the mouse is outside the window
+  function place(x, y, big) {
     if (!square.isConnected) document.body.appendChild(square);
-    square.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+    square.style.transform = `translate(${x}px, ${y}px)`;
     square.classList.add('shown');
-    square.classList.toggle('big', isClickable(e.target));
-  }, { passive: true });
+    square.classList.toggle('big', big);
+    last = { x, y, big };
+  }
+
+  addEventListener('pointermove', (e) => place(e.clientX, e.clientY, isClickable(e.target)), { passive: true });
 
   // mouse leaves the window: hide it
-  document.documentElement.addEventListener('pointerleave', () => square.classList.remove('shown'));
+  document.documentElement.addEventListener('pointerleave', () => {
+    square.classList.remove('shown');
+    last = null;
+  });
+
+  // LEAVING / RELOADING: remember where it was ...
+  addEventListener('pagehide', () => {
+    if (last) sessionStorage.setItem('squareCursor', JSON.stringify(last));
+    else sessionStorage.removeItem('squareCursor');
+  });
+  // ... and on the new page put it straight back there, in the same size, without growing / shrinking
+  // (once the page is drawn, it checks again whether there's something clickable under it)
+  try {
+    const before = JSON.parse(sessionStorage.getItem('squareCursor'));
+    if (before) {
+      square.style.transition = 'none';
+      place(before.x, before.y, before.big);
+      requestAnimationFrame(() => {
+        square.style.transition = '';
+        if (last !== null && last.x === before.x && last.y === before.y) {
+          place(before.x, before.y, isClickable(document.elementFromPoint(before.x, before.y)));
+        }
+      });
+    }
+  } catch (err) { /* nothing remembered */ }
 })();
