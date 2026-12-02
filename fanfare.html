@@ -11,6 +11,7 @@
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
+    <script src="js/lazy-video.js" defer></script> <!-- videos only load / play when on screen -->
 </head>
 <body>
 
@@ -43,7 +44,7 @@
 
     <!-- FIRST VIDEO: full screen, shown complete ("whole"). "muted" = no sound -->
     <div class="image-1 whole">
-      <video src="data/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" autoplay muted loop playsinline></video>
+      <video src="data/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" autoplay muted loop playsinline data-lazy></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -75,24 +76,24 @@
   <!-- (all videos have "muted": no sound) -->
   <div class="gallery rows">
     <!-- three next to each other: 2 + 2 + 2 columns -->
-    <video class="third" src="data/Ex3_Barengo_Marino_05.mp4" autoplay muted loop playsinline></video>
-    <video class="third" src="data/Ex3_Barengo_Marino_03.mp4" autoplay muted loop playsinline></video>
-    <video class="third" src="data/Ex3_Barengo_Marino_02.mp4" autoplay muted loop playsinline></video>
+    <video class="third" src="data/Ex3_Barengo_Marino_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+    <video class="third" src="data/Ex3_Barengo_Marino_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+    <video class="third" src="data/Ex3_Barengo_Marino_02.mp4" muted loop playsinline preload="metadata" data-lazy></video>
 
     <!-- the colour versions: 3 x 4 on columns 2-5 (like "single"), 10px apart -->
     <div class="single video-grid">
-      <video src="data/Barengo_Marino_UEBA_01.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_04.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_03.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_05.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_12.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_15.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_08.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_14.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_16.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_10.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_07.mp4" autoplay muted loop playsinline></video>
-      <video src="data/Barengo_Marino_UEBA_17.mp4" autoplay muted loop playsinline></video>
+      <video src="data/Barengo_Marino_UEBA_01.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_04.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_12.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_15.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_08.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_14.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_16.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_10.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_07.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video src="data/Barengo_Marino_UEBA_17.mp4" muted loop playsinline preload="metadata" data-lazy></video>
     </div>
   </div>
 
