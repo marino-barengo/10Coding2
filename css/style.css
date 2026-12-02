@@ -401,6 +401,51 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* ---------- INDEX PAGE ---------- */
 
+/* 50 x 50px pink grid (the one home used to have), on pages with <body class="grid-page">
+   (the ?#@!+/ page). Change --grid-cell for bigger / smaller squares. */
+.grid-page{
+    --grid-cell: 50px;
+    background-image:
+        linear-gradient(to right, rgba(230, 80, 80, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(230, 80, 80, 0.25) 1px, transparent 1px);
+    background-size: var(--grid-cell) var(--grid-cell);
+    min-height: 100vh;              /* grid covers the whole screen, even with little content */
+}
+
+/* GRID GALLERY (?#@!+/ page): the pictures are placed on the grid by js/grid-gallery.js */
+.grid-gallery{
+    position: relative;
+}
+.grid-gallery img,
+.grid-gallery video{
+    position: absolute;
+    display: block;
+    object-fit: contain;            /* never cropped */
+}
+
+/* THUMBNAILS PAGE (<body class="thumbs-page">, the ?#@!+/ page): one screen, no scrolling.
+   The thumbnails fill the screen; js/grid-gallery.js moves, grows and exposes them. */
+html:has(body.thumbs-page){
+    overflow: hidden;
+}
+.thumbs-page{
+    height: 100vh;
+}
+.thumbs-page .grid-gallery{
+    position: fixed;
+    inset: 0;                       /* same corner as the grid, so the boxes sit on its lines */
+}
+.thumbs-page .grid-gallery > *{
+    /* --lit = how exposed (blown out) a thumbnail is while another one is hovered (0 to 1),
+       the same look as when the dropdown is open */
+    filter: contrast(calc(1 - 0.55 * var(--lit, 0)))
+            brightness(calc(1 + 1.8 * var(--lit, 0)));
+    transition: none;               /* moved frame by frame by the script, no CSS fade */
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
 /* pink grid background, only on pages with <body class="index-page"> */
 .index-page{
     background-color: white;
@@ -808,6 +853,7 @@ font-size: 13px;
    Add any other element that should dissolve to this list. */
 body.dissolving .image-1,
 body.dissolving .gallery > *,
+body.dissolving .grid-gallery > *,
 body.dissolving .box,
 body.dissolving .about{
     filter: url(#grain-dissolve);
@@ -822,6 +868,7 @@ body.dissolving .about{
 .image-1,
 .project-text,
 .gallery > *,
+.grid-gallery > *,
 .box,
 .about{
     transition: filter 0.4s cubic-bezier(0.65, 0, 0.35, 1);   /* blur fades in and out */
@@ -829,6 +876,7 @@ body.dissolving .about{
 body.blurred .image-1,
 body.blurred .project-text,
 body.blurred .gallery > *,
+body.blurred .grid-gallery > *,
 body.blurred .box,
 body.blurred .about{
     filter: blur(var(--blur));
@@ -842,6 +890,7 @@ body.blurred .about{
 body.brightened .image-1,
 body.brightened .project-text,
 body.brightened .gallery > *,
+body.brightened .grid-gallery > *,
 body.brightened .box,
 body.brightened .preview-caption,
 body.brightened .about,
@@ -857,6 +906,7 @@ body.brightened .nokia-stage{
 body.pixelated .image-1,
 body.pixelated .project-text,
 body.pixelated .gallery > *,
+body.pixelated .grid-gallery > *,
 body.pixelated .box,
 body.pixelated .about,
 body.pixelated .nokia-stage{

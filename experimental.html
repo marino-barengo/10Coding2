@@ -9,10 +9,11 @@
     <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
+    <script src="js/grid-gallery.js" defer></script> <!-- images placed on the grid -->
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
-<body>
+<body class="grid-page thumbs-page"> <!-- 50 x 50px pink grid, see "grid-page" in style.css -->
 
     <nav class="nav">
         <a href="infinite-gallery.html" data-de="START">HOME</a>
@@ -41,21 +42,20 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST IMAGE: full screen (cropped to fill it; add "whole" to the class to show it complete) -->
-    <div class="image-1">
-      <img src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
-    </div>
-
-  <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
-       lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
+  <!-- PROJECT TEXT: switched off - the page is only the thumbnails now (it does not scroll).
+       To bring it back: delete this note up to "TEXT OFF", delete the "TEXT OFF" line at the end
+       (including its comment end), and turn every <!~~ ... ~~> back into a normal HTML comment.
+  TEXT OFF
+  <!~~ PROJECT TEXT: replace the text between <p ...> and </p> with your own
+       lang="en" = English, lang="de" = German (shown when DE is chosen top right) ~~>
   <div class="project-text">
-    <!-- CAPTION: one short sentence about the project -->
+    <!~~ CAPTION: one short sentence about the project ~~>
     <p class="project-caption" lang="en">Caption: one short sentence about the project.</p>
     <p class="project-caption" lang="de">Bildunterschrift: ein kurzer Satz zum Projekt.</p>
 
     <div class="project-body">
-      <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
-           data-de = the German version (leave it out if it is the same) -->
+      <!~~ TECHNICAL DATA: one line per <span>, shown left of the text.
+           data-de = the German version (leave it out if it is the same) ~~>
       <div class="project-facts">
         <span>EXPERIMENT</span>
         <span>2023–2026</span>
@@ -65,31 +65,28 @@
     </div>
   </div>
 
-  <!-- GALLERY: every image gets one of these classes
-         full   = the entire width (all 6 columns)
-         single = alone in its row: 4 of 6 columns, centered
-         half   = two next to each other: 3 + 3 columns
-       Rows simply follow the order below.
-       Replace each grey stand-in with an image, e.g.:
-         <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
-  <div class="gallery rows">
-    <!-- pairs: always a dark and a light experiment next to each other -->
-    <img class="half" src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
-    <img class="half" src="data/Entwurf-12.19.webp" alt="?#@!+/ - experiment">
-    <img class="half" src="data/drafts08.webp" alt="?#@!+/ - experiment">
-    <img class="half" src="data/drafts01.webp" alt="?#@!+/ - hand">
-    <img class="half" src="data/Entwurf-06.00.webp" alt="?#@!+/ - experiment">
-    <img class="half" src="data/drafts14.webp" alt="?#@!+/ - experiment">
-    <img class="half" src="data/drafts03.webp" alt="?#@!+/ - Hand in Hand">
-    <img class="half" src="data/drafts12.webp" alt="?#@!+/ - experiment">
+  TEXT OFF -->
+
+  <!-- THUMBNAILS: placed on the 50px grid like the small boxes on home (js/grid-gallery.js),
+       in this order, left to right. Hover one: it grows, pushes the others away, they fly back. -->
+  <div class="grid-gallery">
+    <img src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
+    <img src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
+    <img src="data/Entwurf-12.19.webp" alt="?#@!+/ - experiment">
+    <img src="data/drafts08.webp" alt="?#@!+/ - experiment">
+    <img src="data/drafts01.webp" alt="?#@!+/ - hand">
+    <img src="data/Entwurf-06.00.webp" alt="?#@!+/ - experiment">
+    <img src="data/drafts14.webp" alt="?#@!+/ - experiment">
+    <img src="data/drafts03.webp" alt="?#@!+/ - Hand in Hand">
+    <img src="data/drafts12.webp" alt="?#@!+/ - experiment">
     <!-- experiments from the process of Cancerous -->
-    <img class="half" src="data/Entwurf-03.03.webp" alt="?#@!+/ - colourful hand">
-    <img class="half" src="data/Vertiefung-04.03.webp" alt="?#@!+/ - LOVE pattern">
-    <img class="half" src="data/Entwurf-18.07.webp" alt="?#@!+/ - Zusammen gegen Hass, collage">
-    <img class="half" src="data/Entwurf-04.01.webp" alt="?#@!+/ - Hand in Hand, text spiral">
-    <img class="half" src="data/Vertiefung-16.00.webp" alt="?#@!+/ - Hören, Sehen, Handeln, collage">
-    <img class="half" src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
-    <img class="single" src="data/Entwurf-04.02.webp" alt="?#@!+/ - Zusammen geht es leichter">
+    <img src="data/Entwurf-03.03.webp" alt="?#@!+/ - colourful hand">
+    <img src="data/Vertiefung-04.03.webp" alt="?#@!+/ - LOVE pattern">
+    <img src="data/Entwurf-18.07.webp" alt="?#@!+/ - Zusammen gegen Hass, collage">
+    <img src="data/Entwurf-04.01.webp" alt="?#@!+/ - Hand in Hand, text spiral">
+    <img src="data/Vertiefung-16.00.webp" alt="?#@!+/ - Hören, Sehen, Handeln, collage">
+    <img src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
+    <img src="data/Entwurf-04.02.webp" alt="?#@!+/ - Zusammen geht es leichter">
   </div>
 
 

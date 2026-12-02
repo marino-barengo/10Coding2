@@ -49,7 +49,7 @@
     // which zone is the mouse in? first or last of the 6 columns (like the gallery grid)
     function zoneAt(e) {
       // not over things you can click anyway (nav, language, size slider, links ...)
-      if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, a, button, input')) return null;
+      if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .grid-gallery > *, a, button, input')) return null;
       if (document.querySelector('.dropdown[open]')) return null; // dropdown open: no
       const W = document.documentElement.clientWidth;
       const column = (W - 2 * 10 - 5 * 10) / 6 + 10; // first column incl. the 10px page edge
