@@ -13,6 +13,8 @@
 //   4. once it has reached its big size, the others FLY to NEW PLACES: each one to the free
 //      grid spot closest to where it was pushed (1 empty cell to its neighbours and around the
 //      big one). Two want the same spot? The one with the nearer second-best spot gives way.
+//   Too many thumbnails for the room left around a big picture? Then the big picture stays a bit
+//   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
 //   Mouse off: it shrinks back, the others fly back to their usual spots, the light goes back to normal.
 
@@ -89,14 +91,14 @@ const THUMBS = {
       lastCol: cols - EDGE - WIDTH,
       firstRow: NAV_ROWS,
       lastRow: rows - EDGE - Math.ceil(MAX_H),   // a thumbnail must still fit above the bottom edge
+      // the area the big picture may use (px)
+      areaX: EDGE * cell,
+      areaY: NAV_ROWS * cell,
+      areaW: (cols - 2 * EDGE) * cell,
+      areaH: Math.min(BIG_MAX_H, rows - NAV_ROWS - EDGE) * cell,
+      areaBottom: (rows - EDGE) * cell,
     };
     newPlaces = null;
-
-    // the area the big picture may use
-    const areaX = EDGE * cell, areaY = NAV_ROWS * cell;
-    const areaW = (cols - 2 * EDGE) * cell;
-    const areaH = Math.min(BIG_MAX_H, rows - NAV_ROWS - EDGE) * cell;
-    const areaBottom = (rows - EDGE) * cell;
 
     items.forEach((it, i) => {
       it.format = formatOf(it.el);
@@ -115,17 +117,39 @@ const THUMBS = {
         h: h * cell,
       };
 
-      // big: as big as fits in the area, keeping the format
-      let bw = areaW, bh = areaW / it.format;
-      if (bh > areaH) { bh = areaH; bw = areaH * it.format; }
-      // centred on the thumbnail, but inside the area, top-left corner on a grid line
-      const cx = it.base.x + it.base.w / 2, cy = it.base.y + it.base.h / 2;
-      let bx = Math.round((cx - bw / 2) / cell) * cell;
-      let by = Math.round((cy - bh / 2) / cell) * cell;
-      bx = Math.max(areaX, Math.min(areaX + areaW - bw, bx));
-      by = Math.max(areaY, Math.min(areaBottom - bh, by));
-      it.big = { x: bx, y: by, w: bw, h: bh };
+      it.big = bigRect(it, grid.areaH);   // as big as fits (checked again on hover, see fitBig())
+      it.fitted = false;
     });
+  }
+
+  // the big picture of a thumbnail, at most maxH tall (px): as big as fits in the area,
+  // keeping the format, centred on the thumbnail, inside the area, top-left corner on a grid line
+  function bigRect(it, maxH) {
+    const { cell, areaX, areaY, areaW, areaBottom } = grid;
+    let bw = areaW, bh = areaW / it.format;
+    if (bh > maxH) { bh = maxH; bw = maxH * it.format; }
+    const cx = it.base.x + it.base.w / 2, cy = it.base.y + it.base.h / 2;
+    let bx = Math.round((cx - bw / 2) / cell) * cell;
+    let by = Math.round((cy - bh / 2) / cell) * cell;
+    bx = Math.max(areaX, Math.min(areaX + areaW - bw, bx));
+    by = Math.max(areaY, Math.min(areaBottom - bh, by));
+    return { x: bx, y: by, w: bw, h: bh };
+  }
+
+  // on hover: make the big picture smaller (1 cell at a time) until every other thumbnail
+  // finds a free spot around it. Worked out once per picture (again after a resize).
+  function fitBig(it) {
+    if (it.fitted) return;
+    it.fitted = true;
+    const cell = grid.cell;
+    const home = (o) => [o.base.x / cell, o.base.y / cell];   // test from their usual spots
+    let h = grid.areaH;
+    while (true) {
+      it.big = bigRect(it, h);
+      const plan = assign(it, home);
+      if (plan.allPlaced || h <= 2 * cell) { it.plan = plan.offsets; return; }
+      h -= cell;
+    }
   }
 
   // where a picture is right now (between its pushed thumbnail spot and its big size)
@@ -202,6 +226,18 @@ const THUMBS = {
   //   and takes that one - the one that would have to go further keeps the spot.
   function findNewPlaces(bigIt) {
     if (newPlaces && newPlaces.for === bigIt) return newPlaces.offsets;
+    const cell = grid.cell;
+    // from where each one is right now (pushed away), in cells
+    const now = (o) => [(o.base.x + o.ox) / cell, (o.base.y + o.oy) / cell];
+    const plan = assign(bigIt, now);
+    // (if that leaves one without a spot, use the plan from fitBig(), which places everyone)
+    const offsets = plan.allPlaced || !bigIt.plan ? plan.offsets : bigIt.plan;
+    newPlaces = { for: bigIt, offsets };
+    return offsets;
+  }
+
+  // hands out the free spots around bigIt. from(it) = where it starts, in cells.
+  function assign(bigIt, from) {
     const { cell, firstCol, lastCol, firstRow, lastRow } = grid;
     const b = bigIt.big;
     const others = items.filter((it) => it !== bigIt);
@@ -217,8 +253,7 @@ const THUMBS = {
       }
     }
 
-    // where each one is right now (pushed away), in cells
-    const at = new Map(others.map((it) => [it, [(it.base.x + it.ox) / cell, (it.base.y + it.oy) / cell]]));
+    const at = new Map(others.map((it) => [it, from(it)]));
     const dist = (it, s) => Math.hypot(s[0] - at.get(it)[0], s[1] - at.get(it)[1]);
 
     // hand out the spots one by one: always to the one that would lose the most by not
@@ -243,8 +278,7 @@ const THUMBS = {
       spots = spots.filter(([c, r]) => Math.abs(c - col) >= THUMBS.STEP || Math.abs(r - row) >= THUMBS.STEP);
     }
     waiting.forEach((it) => offsets.set(it, [0, 0]));   // no room left: back to its own spot
-    newPlaces = { for: bigIt, offsets };
-    return offsets;
+    return { offsets, allPlaced: waiting.length === 0 };
   }
 
   // ---------- 3. EVERY FRAME ----------
@@ -302,7 +336,10 @@ const THUMBS = {
   // ---------- 4. WHICH ONE IS HOVERED ----------
   addEventListener('pointermove', (e) => {
     const el = e.target.closest && e.target.closest('.grid-gallery > *');
-    hovered = (el && items.find((it) => it.el === el)) || null;
+    const it = (el && items.find((o) => o.el === el)) || null;
+    // a new one, only while it's still small (so a grown picture doesn't jump in size)
+    if (it && it !== hovered && it.g === 0) fitBig(it);
+    hovered = it;
   });
   document.documentElement.addEventListener('pointerleave', () => (hovered = null));
 
