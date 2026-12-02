@@ -43,10 +43,10 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST VIDEO: full screen, muted. The video has black bars at its left and right edge:
-         --zoom: 1.2 makes it 20% bigger, so the bars end up outside the screen -->
-    <div class="image-1 turned" style="--zoom: 1.2">
-      <video src="rightdata/MarinoBarengo-TB-1.mp4" autoplay muted loop playsinline></video>
+    <!-- FIRST VIDEO: full screen, muted. (MarinoBarengo-TJ-1 has no black bars, so no zoom needed -
+         if a video has bars at its edges: class="image-1 turned" style="--zoom: 1.2" = 20% bigger) -->
+    <div class="image-1">
+      <video src="rightdata/MarinoBarengo-TJ-1.mp4" autoplay muted loop playsinline></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -57,12 +57,6 @@
     <p class="project-caption" lang="de">Broschüre über den Arbeitsweg nach Emmenbrücke: Verkehrsprobleme werden mit Humor ad absurdum geführt.</p>
 
     <div class="project-body">
-      <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
-           data-de = the German version (leave it out if it is the same) -->
-      <div class="project-facts">
-        <span>EDITORIAL</span>
-        <span>2025</span>
-      </div>
       <p lang="en">One hour, every day. The commute to Emmenbrücke is reliable… until it isn’t. This brochure is a portrait of a place shaped by traffic, delays and the quiet frustration of getting from A to B. But rather than documenting the problem, it imagines alternatives – bikes on railway tracks, buses in cycle lanes. A small, slightly absurd exploration of what it means to depend on something that doesn’t always show up.</p>
       <p lang="de">Eine Stunde, jeden Tag. Der Arbeitsweg nach Emmenbrücke ist zuverlässig… bis zu einem gewissen Punkt. Das Portrait eines Ortes, der von Verkehr, Verspätungen und der leisen Frustration geprägt ist, von A nach B zu kommen. Doch anstatt Probleme zu dokumentieren, werden sie ad absurdum geführt: Velos auf Bahngleisen, Busse auf Velowegen, oder Züge inmitten der Strasse. Eine kleine spielerische und humorvolle Auseinandersetzung damit, was es bedeutet, sich auf etwas zu verlassen, das aber alles andere als selbstverständlich ist. </p>
     </div>
@@ -81,6 +75,21 @@
     <img class="single" src="data/PiktoTrain.webp" alt="Traffic Jam - train pictogram"> <!-- small file: shown at its own size, centred -->
   </div>
 
+  <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
+       One line per <span>. data-de = the German version (leave it out if it is the same).
+       FORMAT: width × height in mm - "×" is the real multiplication sign, not the letter x -->
+  <footer class="project-footer">
+    <div class="project-facts">
+      <!-- <span>000 × 000 mm</span> --> <!-- FORMAT: fill in and remove the comment marks around the <span> -->
+      <span>EDITORIAL</span>
+      <span>2025</span>
+    </div>
+    <!-- COLLABORATORS (later): remove the comment marks and fill in, one line per <span>
+    <div class="project-collaborators">
+      <span data-de="MITARBEIT">COLLABORATORS</span>
+      <span>FIRST NAME LAST NAME</span>
+    </div> -->
+  </footer>
 
 </body>
 </html>

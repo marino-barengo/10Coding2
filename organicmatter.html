@@ -59,12 +59,6 @@
     <p class="project-caption" lang="de">Bildunterschrift: ein kurzer Satz zum Projekt.</p>
 
     <div class="project-body">
-      <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
-           data-de = the German version (leave it out if it is the same) -->
-      <div class="project-facts">
-        <span data-de="SIGNALETIK">SIGNALETICS</span>
-        <span>2025</span>
-      </div>
       <p lang="en">Short text about the project. Paste your text here.</p>
       <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
     </div>
@@ -82,6 +76,21 @@
     <img class="half" src="data/Plastic5.webp" alt="Organic Matter - plastic">
   </div>
 
+  <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
+       One line per <span>. data-de = the German version (leave it out if it is the same).
+       FORMAT: width × height in mm - "×" is the real multiplication sign, not the letter x -->
+  <footer class="project-footer">
+    <div class="project-facts">
+      <!-- <span>000 × 000 mm</span> --> <!-- FORMAT: fill in and remove the comment marks around the <span> -->
+      <span data-de="SIGNALETIK">SIGNALETICS</span>
+      <span>2025</span>
+    </div>
+    <!-- COLLABORATORS (later): remove the comment marks and fill in, one line per <span>
+    <div class="project-collaborators">
+      <span data-de="MITARBEIT">COLLABORATORS</span>
+      <span>FIRST NAME LAST NAME</span>
+    </div> -->
+  </footer>
 
 </body>
 </html>

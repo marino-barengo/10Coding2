@@ -101,12 +101,6 @@
     <p class="project-caption" lang="de">Eine organische Computerschrift, die aus der Tastatur des Nokia 3410 entwickelt wurde: weich wie die Tasten, gebaut auf einem strengen Grid.</p>
 
     <div class="project-body">
-      <!-- TECHNICAL DATA: one line per <span>, shown left of the text.
-           data-de = the German version (leave it out if it is the same) -->
-      <div class="project-facts">
-        <span data-de="EXPERIMENTELLER FONT">EXPERIMENTAL FONT</span>
-        <span>2024</span>
-      </div>
       <p lang="en">The Nokia 3410 was one of the first mobile phones outside Japan to feature 3D graphics. However, with its 12 MHz processor, its computing power was rather limited. In this project, I explored the different layers that make the device work. A keyboard is designed for typing, yet I transformed it into a grid. The result is an organic, computer-inspired typeface: soft and rounded like the keys themselves, yet built on a strict grid..</p>
       <p lang="de">Das Nokia 3410 gehörte ausserhalb Japans zu den ersten Mobiltelefonen mit 3D-Grafik. Mit seinem 12-MHz-Prozessor konnte es allerdings nicht viel berechnen .In diesem Projekte erlangte ich Einblick in die verschiedenen Material-Schichten, die dieses Gerät zum Funktionieren bringen. Mit einer Tastatur kann man schreiben, ich habe sie jedoch in ein Grid umgebaut. Daraus entstand eine organische Computerschrift: Ihre Formensprache weich und rund wie die Tasten, aber auf einem strengen Grid aufgebaut. </p>
     </div>
@@ -141,6 +135,21 @@
   </section>
   <script src="js/nokia-assemble.js"></script>
 
+  <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
+       One line per <span>. data-de = the German version (leave it out if it is the same).
+       FORMAT: width × height in mm - "×" is the real multiplication sign, not the letter x -->
+  <footer class="project-footer">
+    <div class="project-facts">
+      <!-- <span>000 × 000 mm</span> --> <!-- FORMAT: fill in and remove the comment marks around the <span> -->
+      <span data-de="EXPERIMENTELLER FONT">EXPERIMENTAL FONT</span>
+      <span>2024</span>
+    </div>
+    <!-- COLLABORATORS (later): remove the comment marks and fill in, one line per <span>
+    <div class="project-collaborators">
+      <span data-de="MITARBEIT">COLLABORATORS</span>
+      <span>FIRST NAME LAST NAME</span>
+    </div> -->
+  </footer>
 
 </body>
 </html>

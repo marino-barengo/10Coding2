@@ -682,6 +682,30 @@ html{
     padding-top: 2px;           /* first line sits level with the text's first line (its line is 18px) */
 }
 
+/* ---------- FOOTER (project pages) ---------- */
+/* At the very bottom of the page, after the gallery - it scrolls with the page, it doesn't stick.
+   Same 6 columns as the gallery: the facts (format, category, year) in the 1st column,
+   the collaborators (later) in the 2nd. Same type as the project text (13px). */
+.project-footer{
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    column-gap: 10px;
+    padding: 0 10px 15px;       /* 15px from the bottom edge, like the nav from the top */
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;            /* same as the project text */
+    line-height: 18px;
+}
+.project-footer .project-facts,
+.project-footer .project-collaborators{
+    position: static;           /* not hanging next to the text any more */
+    font-size: inherit;         /* the footer's 13px, not the 10px the facts had next to the text */
+    line-height: inherit;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 0;
+}
+
 /* ---------- GALLERY ---------- */
 
 .gallery{
@@ -865,6 +889,7 @@ body.dissolving .about{
 }
 .image-1,
 .project-text,
+.project-footer,
 .gallery > *,
 .grid-gallery > *,
 .box,
@@ -873,6 +898,7 @@ body.dissolving .about{
 }
 body.blurred .image-1,
 body.blurred .project-text,
+body.blurred .project-footer,
 body.blurred .gallery > *,
 body.blurred .grid-gallery > *,
 body.blurred .box,
@@ -887,6 +913,7 @@ body.blurred .about{
      brightness - then everything is pushed up, the lights burn out to white */
 body.brightened .image-1,
 body.brightened .project-text,
+body.brightened .project-footer,
 body.brightened .gallery > *,
 body.brightened .grid-gallery > *,
 body.brightened .box,
@@ -903,6 +930,7 @@ body.brightened .nokia-stage{
    the blocks of the SVG filter #pixelate bigger step by step (PIXEL_STEPS). */
 body.pixelated .image-1,
 body.pixelated .project-text,
+body.pixelated .project-footer,
 body.pixelated .gallery > *,
 body.pixelated .grid-gallery > *,
 body.pixelated .box,
@@ -1340,4 +1368,56 @@ html.title-leave .nav .swap-new{
 }
 html.title-arrive .nav .swap-new{
     animation: title-glitch-in 0.4s steps(1) both;
+}
+
+/* ---------- PHONE (600px wide or less) ---------- */
+/* SOUND / MUTE and EN / DE move to the bottom corners - the same distance from the edges
+   as at the top on a big screen (15px from the edge, 10px from the side) */
+@media (max-width: 600px){
+    .sound-toggle,
+    .lang-toggle{
+        top: auto;
+        bottom: 15px;
+    }
+}
+
+/* PHONE: the project pages' images are never next to each other - always one below the other,
+   the full width (10px from the page edges, like on a big screen), 150px apart
+   (and 150px above the first and below the last) */
+@media (max-width: 600px){
+    .gallery,
+    .gallery.rows{
+        grid-template-columns: 1fr;
+        grid-template-areas: none;
+        row-gap: 150px;
+        padding: 150px 10px;
+    }
+    .gallery > *,
+    .gallery .single,
+    .gallery .full,
+    .gallery .half,
+    .gallery .third{
+        grid-column: 1 / -1;
+        grid-area: auto;
+    }
+    .gallery img,
+    .gallery video{
+        width: 100%;
+        max-height: none;            /* the full width, however tall that makes it */
+    }
+    /* groups of images (STEPS, the video grid): also one below the other, 150px apart */
+    .gallery .steps,
+    .gallery .video-grid{
+        grid-template-columns: 1fr;
+        gap: 150px;
+    }
+    .gallery .steps .top-left,
+    .gallery .steps .bottom-left,
+    .gallery .steps .bottom-right{
+        grid-column: 1;
+        grid-row: auto;
+    }
+    .video-crop{
+        max-height: none;
+    }
 }

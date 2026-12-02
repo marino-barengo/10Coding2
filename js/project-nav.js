@@ -1,6 +1,6 @@
 // PREVIOUS / NEXT PROJECT (on every project page, loaded after js/nav.js)
 // In the first column (left) the cursor turns into "PREVIOUS", in the last column (right)
-// into "NEXT". A click opens that project with the same FLICKER as HOME <-> ABOUT:
+// into "NEXT" (on phones / tablets: a swipe, see SWIPE). A click opens that project with the same FLICKER as HOME <-> ABOUT:
 // the old project flickers out, the new one flickers in.
 //   Normally the browser does the animation itself (css "PROJECT TO PROJECT", js/page-slide.js).
 //   Backup for file:// and older browsers: the code at the bottom of this file.
@@ -131,6 +131,33 @@
       true
     );
   }
+
+  // ---------- SWIPE (phones / tablets) ----------
+  // There's no mouse to point at the edges, so PREVIOUS / NEXT is a swipe:
+  //   swipe to the LEFT (finger moves left)  -> NEXT
+  //   swipe to the RIGHT (finger moves right) -> PREVIOUS
+  // Only a clear sideways swipe counts - scrolling up and down stays scrolling.
+  const SWIPE_MIN = 60;      // px the finger has to travel sideways
+  const SWIPE_STRAIGHT = 1.5; // ... at least this many times more sideways than up / down
+  const SWIPE_TIME = 700;    // ms - a slow drag isn't a swipe
+  let swipe = null;
+  addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) { swipe = null; return; }           // two fingers = zooming
+    if (document.querySelector('.dropdown[open]')) { swipe = null; return; }
+    if (e.target.closest && e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, input')) { swipe = null; return; }
+    const t = e.touches[0];
+    swipe = { x: t.clientX, y: t.clientY, time: performance.now() };
+  }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    const quick = performance.now() - swipe.time < SWIPE_TIME;
+    swipe = null;
+    if (!quick || Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * SWIPE_STRAIGHT) return;
+    go(dx < 0 ? 'next' : 'prev');
+  }, { passive: true });
+  addEventListener('touchcancel', () => (swipe = null), { passive: true });
 
   // ---------- GOING THERE ----------
   function go(dir) {
