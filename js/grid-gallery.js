@@ -10,9 +10,9 @@
 //   1. the hovered thumbnail GROWS to its big size (as big as fits on the screen, keeping its format)
 //   2. while it grows it PUSHES the other thumbnails away, and they push each other on
 //   3. all the other thumbnails get EXPOSED (blown out, like when the dropdown is open)
-//   4. once it has reached its big size, the others FLY to NEW PLACES: each one to the free
-//      grid spot closest to where it was pushed (1 empty cell to its neighbours and around the
-//      big one). Two want the same spot? The one with the nearer second-best spot gives way.
+//   4. once it has reached its big size, the others FLY to NEW PLACES on the grid, as a CHAIN:
+//      the ones nearest the big picture take the spots of their neighbours, those move one spot
+//      further out, and so on - every thumbnail only moves a short way (see assign()).
 //   Too many thumbnails for the room left around a big picture? Then the big picture stays a bit
 //   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
@@ -54,6 +54,13 @@ const THUMBS = {
     ox: 0, oy: 0,      // how far it's pushed away from its spot (px)
     lit: 0,            // how exposed: 0 = normal, 1 = blown out
   }));
+
+  // RANDOM ORDER: shuffled once on every page load, so each reload puts every thumbnail
+  // on a different grid spot (the grid itself stays the same). The order in the HTML doesn't matter.
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
   let hovered = null;
   let grid = null;       // the spots thumbnails can sit on (worked out in layout())
   let newPlaces = null;  // { for: the big picture, offsets: Map } - see findNewPlaces()
@@ -147,7 +154,7 @@ const THUMBS = {
     while (true) {
       it.big = bigRect(it, h);
       const plan = assign(it, home);
-      if (plan.allPlaced || h <= 2 * cell) { it.plan = plan.offsets; return; }
+      if (plan.allPlaced || h <= 2 * cell) return;
       h -= cell;
     }
   }
@@ -219,25 +226,26 @@ const THUMBS = {
 
   // ---------- 2b. NEW PLACES around the big picture ----------
   // Once the big picture has its final size, the others don't go back to where they were:
-  // each one goes to the free grid spot CLOSEST to where it got pushed.
+  // each one goes to a free grid spot near where it got pushed - as a CHAIN (see assign()):
+  // the near ones take their neighbours' spots, those move one spot further out, and so on.
   //   A free spot: on any grid line (a little rule-breaking: not only every 2nd cell),
   //   still with 1 empty cell to the next thumbnail and around the big picture.
-  //   If two want the same spot: the one whose SECOND-closest spot is nearer gives way
-  //   and takes that one - the one that would have to go further keeps the spot.
   function findNewPlaces(bigIt) {
     if (newPlaces && newPlaces.for === bigIt) return newPlaces.offsets;
     const cell = grid.cell;
     // from where each one is right now (pushed away), in cells
     const now = (o) => [(o.base.x + o.ox) / cell, (o.base.y + o.oy) / cell];
-    const plan = assign(bigIt, now);
-    // (if that leaves one without a spot, use the plan from fitBig(), which places everyone)
-    const offsets = plan.allPlaced || !bigIt.plan ? plan.offsets : bigIt.plan;
+    const plan = assign(bigIt, now, true);
+    // (if that leaves one without a spot: from their usual spots instead - fitBig() made sure that fits)
+    const offsets = plan.allPlaced ? plan.offsets
+      : assign(bigIt, (o) => [o.base.x / cell, o.base.y / cell], true).offsets;
     newPlaces = { for: bigIt, offsets };
     return offsets;
   }
 
   // hands out the free spots around bigIt. from(it) = where it starts, in cells.
-  function assign(bigIt, from) {
+  // polish = also even out the trips (see POLISH below) - only for the real move
+  function assign(bigIt, from, polish = false) {
     const { cell, firstCol, lastCol, firstRow, lastRow } = grid;
     const b = bigIt.big;
     const others = items.filter((it) => it !== bigIt);
@@ -254,31 +262,69 @@ const THUMBS = {
     }
 
     const at = new Map(others.map((it) => [it, from(it)]));
-    const dist = (it, s) => Math.hypot(s[0] - at.get(it)[0], s[1] - at.get(it)[1]);
+    // how far a spot (its middle) is from the big picture's edge, in cells (0 = touching / under it)
+    const toBig = ([c, r]) => {
+      const mx = c + THUMBS.WIDTH / 2, my = r + THUMBS.MAX_H / 2;
+      return Math.hypot(Math.max(bx - mx, 0, mx - (bx + bw)), Math.max(by - my, 0, my - (by + bh)));
+    };
 
-    // hand out the spots one by one: always to the one that would lose the most by not
-    // getting its closest spot (= whose second-closest spot is furthest away)
-    const offsets = new Map();
-    let waiting = [...others];
-    while (waiting.length && spots.length) {
-      let pick = null;
-      for (const it of waiting) {
-        let first = null, d1 = Infinity, d2 = Infinity;
-        for (const s of spots) {
-          const d = dist(it, s);
-          if (d < d1) { d2 = d1; d1 = d; first = s; } else if (d < d2) d2 = d;
-        }
-        const loss = d2 - d1;
-        if (!pick || loss > pick.loss) pick = { it, spot: first, loss };
+    // CHAIN PUSH: the one CLOSEST to the big picture chooses first and simply takes the free spot
+    // nearest to where it was pushed - even if that's the usual spot of another thumbnail.
+    // That one is then pushed on to the next spot outwards, and so on, like a row of dominoes,
+    // until the chain reaches empty space. So every thumbnail only moves a short way
+    // (instead of a few making a long trip around everyone else).
+    //   OUTWARD: a spot closer to the big picture than where it is now costs extra,
+    //   so the chain keeps going AWAY from the big picture instead of sideways or back.
+    const OUTWARD = 1.5;
+    const allSpots = spots;
+    const order = [...others].sort((a, b) => toBig(at.get(a)) - toBig(at.get(b)));
+    const spotOf = new Map();   // thumbnail -> [col, row]
+    for (const it of order) {
+      if (!spots.length) break;   // no room left (the rest go back to their own spot)
+      const p = at.get(it), dp = toBig(p);
+      let best = null, bestCost = Infinity;
+      for (const s of spots) {
+        const cost = Math.hypot(s[0] - p[0], s[1] - p[1]) + OUTWARD * Math.max(0, dp - toBig(s));
+        if (cost < bestCost) { bestCost = cost; best = s; }
       }
-      const [col, row] = pick.spot;
-      offsets.set(pick.it, [col * cell - pick.it.base.x, row * cell - pick.it.base.y]);
-      waiting = waiting.filter((it) => it !== pick.it);
+      spotOf.set(it, best);
       // spots too close to the one just taken are gone (1 empty cell between, rows 2 apart)
-      spots = spots.filter(([c, r]) => Math.abs(c - col) >= THUMBS.STEP || Math.abs(r - row) >= THUMBS.STEP);
+      spots = spots.filter(([c, r]) => Math.abs(c - best[0]) >= THUMBS.STEP || Math.abs(r - best[1]) >= THUMBS.STEP);
     }
-    waiting.forEach((it) => offsets.set(it, [0, 0]));   // no room left: back to its own spot
-    return { offsets, allPlaced: waiting.length === 0 };
+    const allPlaced = spotOf.size === others.length;
+
+    // POLISH (only for the real move, not while fitBig() is just testing sizes):
+    // swap two thumbnails' spots, or move one to a still-free spot, whenever that makes the
+    // trips more EVEN. The trips are counted SQUARED, so one long trip of 6 cells (36) is worse
+    // than three short ones of 2 (3 x 4 = 12) - that's what turns long trips into chains.
+    if (polish && allPlaced) {
+      const placedList = [...spotOf.keys()];
+      const cost = (it, s) => { const p = at.get(it); return (s[0] - p[0]) ** 2 + (s[1] - p[1]) ** 2; };
+      const free = (s, except) => placedList.every((o) => o === except ||
+        Math.abs(spotOf.get(o)[0] - s[0]) >= THUMBS.STEP || Math.abs(spotOf.get(o)[1] - s[1]) >= THUMBS.STEP);
+      for (let pass = 0, better = true; better && pass < 30; pass++) {
+        better = false;
+        for (let i = 0; i < placedList.length; i++) {
+          const a = placedList[i];
+          for (let j = i + 1; j < placedList.length; j++) {
+            const b = placedList[j], sa = spotOf.get(a), sb = spotOf.get(b);
+            if (cost(a, sb) + cost(b, sa) < cost(a, sa) + cost(b, sb) - 0.01) {
+              spotOf.set(a, sb); spotOf.set(b, sa); better = true;
+            }
+          }
+          for (const s of allSpots) {
+            if (cost(a, s) < cost(a, spotOf.get(a)) - 0.01 && free(s, a)) { spotOf.set(a, s); better = true; }
+          }
+        }
+      }
+    }
+
+    const offsets = new Map();
+    others.forEach((it) => {
+      const s = spotOf.get(it);
+      offsets.set(it, s ? [s[0] * cell - it.base.x, s[1] * cell - it.base.y] : [0, 0]);
+    });
+    return { offsets, allPlaced };
   }
 
   // ---------- 3. EVERY FRAME ----------
