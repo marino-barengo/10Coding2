@@ -41,15 +41,11 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST VIDEO: full screen, "turned" = rotated by --turn (180deg = upside down)
-         --shift / --zoom: moves the book to the middle horizontally
-         --crop-y: centres the book vertically, so there is the same amount above and below it.
-           The book's middle sits at 53.6% of the (unturned) video's height; the video is 1.5x as
-           wide as tall, so its height on screen = 66.667vw. Top edge = 50vh - 0.536 x 66.667vw,
-           kept between "bottom edge on the screen's bottom" and 0 (so no empty strip appears). -->
-    <div class="image-1 turned" style="--turn: 180deg; --shift: 3.7%; --zoom: 1.08;
-         --crop-y: clamp(calc(100vh - 66.667vw), calc(50vh - 35.73vw), 0px)">
-      <video src="rightdata/MarinoBarengo-ToutBouge-2.mp4" autoplay muted loop playsinline></video>
+    <!-- FIRST VIDEO: full screen, "turned" = rotated by --turn (180deg = upside down, the book
+         was filmed upside down). The book already sits in the middle of this video,
+         so no --shift / --zoom / --crop-y is needed. -->
+    <div class="image-1 turned" style="--turn: 180deg">
+      <video src="rightdata/MarinoBarengo-TimelessDesign-1.mp4" autoplay muted loop playsinline></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
