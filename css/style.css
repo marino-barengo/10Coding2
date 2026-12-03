@@ -288,8 +288,8 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     20%  { opacity: 1; }
     40%  { opacity: 0.2; }
     60%  { opacity: 1; }
-    80%  { opacity: 0.2; }
-    100% { opacity: 1; }
+    75%  { opacity: 0.2; }
+    88%, 100% { opacity: 1; }   /* fully on for a moment before it ends */
 }
 
 /* 1. short line into INDEX */
@@ -322,6 +322,18 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     animation:
         name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both,
         flicker 0.2s steps(1) infinite;
+}
+
+/* SETTLED: once a name has flickered in, its animation is taken off completely (js/nav.js).
+   (Phones sometimes kept the last 20% step of the flicker on screen: some names stayed light grey) */
+.dropdown[open]:not(.closing) .dropdown-list li .settled{
+    animation: none !important;
+    opacity: 1;
+}
+@media (hover: hover){
+    .dropdown[open]:not(.closing) .dropdown-list li:not(.selected):has(a:hover, .year:hover) .settled{
+        animation: flicker 0.2s steps(1) infinite !important;
+    }
 }
 
 /* when each project starts: a little later for every next one */

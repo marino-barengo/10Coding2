@@ -414,6 +414,12 @@ if (dropdown) {
     year.addEventListener('click', () => year.parentElement.querySelector('a').click())
   );
 
+  // a name that has flickered in: take its animation off (css "SETTLED")
+  list.addEventListener('animationend', (e) => {
+    if (e.animationName === 'name-flicker-in') e.target.classList.add('settled');
+  });
+  const unsettle = () => list.querySelectorAll('.settled').forEach((el) => el.classList.remove('settled'));
+
   // TIMING (milliseconds) - CLOSE_TIME and SLIDE_TIME are at the top of this file
   const HIGHLIGHT_TIME = 250; // how long the box sits on the chosen project before closing
 
@@ -495,6 +501,7 @@ if (dropdown) {
     if (busy) return;
     if (dropdown.open) close();
     else {
+      unsettle();
       dropdown.open = true; // the opening animation starts by itself (CSS)
       fitBoxTo(summary.querySelector('.swap-old')); // project page: box shrinks to INDEX
       navBox.to(summary, widthOf(summary.querySelector('.swap-old'))); // box slides to INDEX
