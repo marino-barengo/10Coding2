@@ -32,9 +32,21 @@ window.glitchSound = (() => {
     return ctx;
   }
 
+  // PHONES only allow sound after a touch on the page - and typing on the phone's own keyboard is none.
+  // So every touch (e.g. the tap into the text field) already switches the sound engine on.
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach((type) =>
+    document.addEventListener(type, () => {
+      if (muted || !setup() || ctx.state === 'running') return;
+      ctx.resume();
+      const silent = ctx.createBufferSource();     // (iPhones also want something to be played, so: silence)
+      silent.buffer = ctx.createBuffer(1, 1, 22050);
+      silent.connect(ctx.destination);
+      silent.start();
+    }, { capture: true, passive: true }));
+
   function play(length) {
     if (muted || !setup()) return;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
     const now = ctx.currentTime;
 
     const out = ctx.createGain();
@@ -166,7 +178,7 @@ window.glitchSound = (() => {
   function key(k) {
     const place = KEYPAD.join('').indexOf(k);          // 1 2 3 ... 9 * 0 #
     if (place < 0 || muted || !setup()) return;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
     const now = ctx.currentTime, step = KEY_TIME / KEY_STEPS;
     const pitch = KEY_LOW * KEY_STEP ** (k === '*' ? -3 : place) * (0.97 + Math.random() * 0.06);
 
@@ -216,10 +228,14 @@ window.glitchSound = (() => {
     sparks.gain.setTargetAtTime(0, now + KEY_TIME, 0.002);
   }
   // "input" (not "keydown"): also works with the keyboards on phones
+  let typed = '';        // the text before this key
   document.addEventListener('input', (e) => {
-    if (!e.target.closest('.type-tester')) return;
-    const type = e.inputType || '';
-    if (type.startsWith('delete')) return key('*');
+    const field = e.target.closest('.type-tester');
+    if (!field) return;
+    const before = typed, type = e.inputType || '';
+    typed = field.textContent;
+    // (Android sends the whole word again with every key - so a shorter text means: deleted)
+    if (type.startsWith('delete') || typed.length < before.length) return key('*');
     if (type === 'insertParagraph' || type === 'insertLineBreak') return key('#');
     if (e.data) key(keyFor([...e.data].pop()));
     else if (type.startsWith('insert')) key('1');                   // pasted
