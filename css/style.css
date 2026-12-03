@@ -870,12 +870,15 @@ html{
     grid-column-end: span 4;
     white-space: normal;
 }
-/* phone: the client below the rest, the full width */
+/* phone: facts, collaborators and client below each other, the full width
+   (so the footer gets taller than 100px) */
 @media (max-width: 600px){
     .project-footer{
         row-gap: 18px;              /* one empty line */
         padding-bottom: 52px;       /* above SOUND / MUTE and EN / DE (15px + 19px + one line) */
     }
+    .project-footer .project-facts,
+    .project-footer .project-collaborators,
     .project-footer .project-client{
         grid-column: 1 / -1;
     }
