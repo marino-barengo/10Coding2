@@ -51,6 +51,8 @@
       // not over things you can click anyway (nav, language, size slider, links ...)
       if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .grid-gallery > *, a, button, input')) return null;
       if (document.querySelector('.dropdown[open]')) return null; // dropdown open: no
+      // ?#@!+/ page, a picture is clicked big: a click outside only closes it (js/grid-gallery.js)
+      if (document.body.classList.contains('picture-pinned')) return null;
       const W = document.documentElement.clientWidth;
       const column = (W - 2 * 10 - 5 * 10) / 6 + 10; // first column incl. the 10px page edge
       if (e.clientX < column) return 'prev';

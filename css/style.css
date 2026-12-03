@@ -443,11 +443,30 @@ html:has(body.thumbs-page){
     /* --lit = how exposed (blown out) a thumbnail is while another one is hovered (0 to 1),
        the same look as when the dropdown is open */
     filter: contrast(calc(1 - 0.55 * var(--lit, 0)))
-            brightness(calc(1 + 1.8 * var(--lit, 0)));
+            brightness(calc(1 + 1.8 * var(--lit, 0)))
+            opacity(calc(1 - var(--hide, 0)));   /* --hide = no room next to a clicked picture */
     transition: none;               /* moved frame by frame by the script, no CSS fade */
     cursor: pointer;
     user-select: none;
     -webkit-user-drag: none;
+    opacity: 0;                     /* invisible until it's its turn (LOADING in js/grid-gallery.js) */
+    pointer-events: none;
+}
+/* LOADING: each thumbnail flickers in when it's its turn (same flicker as the boxes on home) */
+@keyframes thumb-in{
+    0%   { opacity: 0; }
+    25%  { opacity: 1; }
+    45%  { opacity: 0.2; }
+    65%  { opacity: 1; }
+    100% { opacity: 1; }
+}
+.thumbs-page .grid-gallery > .shown{
+    opacity: 1;
+    pointer-events: auto;
+    animation: thumb-in 0.3s steps(1) both;
+}
+@media (prefers-reduced-motion: reduce){
+    .thumbs-page .grid-gallery > .shown{ animation: none; }
 }
 
 /* pink grid background, only on pages with <body class="index-page"> */

@@ -45,8 +45,10 @@
     </nav>
 
     <!-- FIRST IMAGE / VIDEO: always full screen -->
-    <div class="image-1 cut-sides" style="--keep: 0.835"> <!-- fills the whole screen. "cut-sides": the black bars left and right in the video file are pushed outside the screen (--keep = share of the width that is picture) -->
-    <video src="rightdata/MarinoBarengo-Cancerous-6.mp4" autoplay muted loop playsinline></video>
+    <div class="image-1 cut-sides" style="--keep: 0.99"> <!-- fills the whole screen. "cut-sides": the thin dark edges left and right in the video file are pushed outside the screen (--keep = share of the width that is picture) -->
+    <!-- object-position: moves the picture inside its frame so the newspaper sits in the middle of the screen
+         (in the file it is a little too high and a little to the right). 2nd number = down, 1st = sideways -->
+    <video style="object-position: calc(50% - 0.4vw) calc(50% + 1.37vw)" src="rightdata/MarinoBarengo-Cancerous-6.mp4" autoplay muted loop playsinline></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -71,17 +73,21 @@
     <!-- PAIR: the LOVE animation (was the first video) next to the still poster, same height (css "PAIR").
          --r = width / height of each, --r-sum = both added up.
          clip-path cuts off the grey line at the video's right edge (it is in the video file itself) -->
-    <div class="pair" style="--r-sum: 1.2686">
+    <div class="pair" style="--r-sum: 1.2561">
       <video style="--r: 0.5625; clip-path: inset(0 1.8% 0 0)" src="rightdata/cancerous_animation.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <img style="--r: 0.7061" src="rightdata/cancerousprojectpage02.webp" alt="Cancerous - LOVE poster">
+      <img style="--r: 0.6936" src="rightdata/cancerousprojectpage02.webp" alt="Cancerous - LOVE poster">
     </div>
-    <!-- the newspapers -->
-    <img class="single" src="rightdata/cancerousprojectpage.webp" alt="Cancerous - newspapers">
 
+    <!-- the long LOOOOOVE image, the whole width -->
     <img class="full"   src="data/Asset 2.webp" alt="Looooove">
-    <img class="single" src="data/cancerous01.webp" alt="Love poster">
+
+    <!-- two details next to each other -->
     <img class="half"   src="data/cancerous18.webp" alt="Cancerous detail">
     <img class="half"   src="data/cancerous11.webp" alt="Cancerous detail">
+
+    <!-- each alone in its row -->
+    <img class="single" src="data/cancerous01.webp" alt="Cancerous - LOVE newspapers">
+    <img class="single" src="rightdata/cancerousprojectpage.webp" alt="Cancerous - newspapers">
     <!-- the last image (OOOO poster with the hand) isn't in the data folder yet. Replace with:
          <img class="single" src="data/YOUR-FILE.webp" alt="..."> -->
     <div class="single placeholder">LAST IMAGE (OOOO poster) - missing</div>

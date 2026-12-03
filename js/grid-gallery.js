@@ -16,6 +16,8 @@
 //   Too many thumbnails for the room left around a big picture? Then the big picture stays a bit
 //   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
+// CLICK: the picture grows to its biggest size in the middle of the screen (see PIN_... below) and
+//   STAYS big until you click outside it (or press Escape). Thumbnails without a free spot fade out meanwhile.
 //   Mouse off: it shrinks back, the others fly back to their usual spots, the light goes back to normal.
 
 const THUMBS = {
@@ -27,9 +29,16 @@ const THUMBS = {
   EDGE: 1,           // cells kept free at the other screen edges
 
   // the big picture
-  BIG_MAX_H: 12,     // at most this tall (cells), and never bigger than the screen allows
+  BIG_MAX_H: 18,     // at most this tall (cells), and never bigger than the screen allows
+  AROUND_X: 1.5,     // around a big picture the others move closer together: a new one every 1.5 cells
+                     // (2 = same as normal, but then the big pictures get smaller)
   PUSH_GAP: 0.5,     // space the pushed thumbnails keep from the big picture (cells)
   NUDGE_GAP: 0.3,    // space the thumbnails keep from each other while being pushed (cells)
+
+  // the CLICKED picture (px): space kept free to the screen edges
+  PIN_PAD: 50,       // above and below (upright and square pictures: on all sides)
+  PIN_PAD_WIDE: 150, // wide pictures: at least this much left and right
+  PIN_PAD_PHONE: 10, // phones / small screens (narrower than 900px): the picture is 100vw wide minus this on each side
 
   // SPEEDS: how much of the remaining way is done per frame (0 to 1).
   // That's what makes it exponential: big steps first, smaller and smaller towards the end.
@@ -37,6 +46,7 @@ const THUMBS = {
   PUSH: 0.35,        // how tightly the others follow the push
   RETURN: 0.06,      // flying back into the grid
   EXPOSE: 0.08,      // the light on the others coming / going
+  LOAD_STEP: 25,     // page load: ms between two thumbnails flickering in (higher = slower, more stagger)
   SETTLED: 0.995,    // "reached its final size" when it's this far (then the others fly back)
 };
 
@@ -52,6 +62,9 @@ const THUMBS = {
     big: null,         // its big size and place {x, y, w, h} (px)
     g: 0,              // how grown: 0 = thumbnail, 1 = big
     ox: 0, oy: 0,      // how far it's pushed away from its spot (px)
+    p: 0,              // how pinned (clicked): 0 = not, 1 = at its clicked size
+    pin: null,         // its clicked size and place {x, y, w, h} (px)
+    hide: 0,           // how faded out: 1 = gone (no room next to a clicked picture)
     lit: 0,            // how exposed: 0 = normal, 1 = blown out
   }));
 
@@ -62,6 +75,7 @@ const THUMBS = {
     [items[i], items[j]] = [items[j], items[i]];
   }
   let hovered = null;
+  let pinned = null;     // the clicked picture
   let grid = null;       // the spots thumbnails can sit on (worked out in layout())
   let newPlaces = null;  // { for: the big picture, offsets: Map } - see findNewPlaces()
 
@@ -126,6 +140,7 @@ const THUMBS = {
 
       it.big = bigRect(it, grid.areaH);   // as big as fits (checked again on hover, see fitBig())
       it.fitted = false;
+      it.pin = pinRect(it, W, H);
     });
   }
 
@@ -141,6 +156,15 @@ const THUMBS = {
     bx = Math.max(areaX, Math.min(areaX + areaW - bw, bx));
     by = Math.max(areaY, Math.min(areaBottom - bh, by));
     return { x: bx, y: by, w: bw, h: bh };
+  }
+
+  // the clicked picture: as big as the screen allows (PIN_...), in the middle of it
+  function pinRect(it, W, H) {
+    const wide = it.format > 1;
+    const padX = W < 900 ? THUMBS.PIN_PAD_PHONE : wide ? THUMBS.PIN_PAD_WIDE : THUMBS.PIN_PAD;
+    const h = Math.min(H - 2 * THUMBS.PIN_PAD, (W - 2 * padX) / it.format);
+    const w = h * it.format;
+    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
   }
 
   // on hover: make the big picture smaller (1 cell at a time) until every other thumbnail
@@ -162,13 +186,9 @@ const THUMBS = {
   // where a picture is right now (between its pushed thumbnail spot and its big size)
   function rectOf(it) {
     const s = { x: it.base.x + it.ox, y: it.base.y + it.oy, w: it.base.w, h: it.base.h };
-    const g = it.g;
-    return {
-      x: s.x + (it.big.x - s.x) * g,
-      y: s.y + (it.big.y - s.y) * g,
-      w: s.w + (it.big.w - s.w) * g,
-      h: s.h + (it.big.h - s.h) * g,
-    };
+    const mix = (a, b, t) => a + (b - a) * t;
+    const at = (k) => mix(mix(s[k], it.big[k], it.g), it.pin[k], it.p);   // thumbnail -> hover size -> clicked size
+    return { x: at('x'), y: at('y'), w: at('w'), h: at('h') };
   }
 
   // ---------- 2. THE PUSH ----------
@@ -229,13 +249,17 @@ const THUMBS = {
   // each one goes to a free grid spot near where it got pushed - as a CHAIN (see assign()):
   // the near ones take their neighbours' spots, those move one spot further out, and so on.
   //   A free spot: on any grid line (a little rule-breaking: not only every 2nd cell),
-  //   still with 1 empty cell to the next thumbnail and around the big picture.
+  //   with half an empty cell (AROUND_X) to the next thumbnail and 1 around the big picture.
   function findNewPlaces(bigIt) {
     if (newPlaces && newPlaces.for === bigIt) return newPlaces.offsets;
     const cell = grid.cell;
     // from where each one is right now (pushed away), in cells
     const now = (o) => [(o.base.x + o.ox) / cell, (o.base.y + o.oy) / cell];
     const plan = assign(bigIt, now, true);
+    if (bigIt === pinned) {   // not everyone fits next to a clicked picture: the rest fade out
+      newPlaces = { for: bigIt, offsets: plan.offsets, lost: plan.lost };
+      return plan.offsets;
+    }
     // (if that leaves one without a spot: from their usual spots instead - fitBig() made sure that fits)
     const offsets = plan.allPlaced ? plan.offsets
       : assign(bigIt, (o) => [o.base.x / cell, o.base.y / cell], true).offsets;
@@ -247,14 +271,14 @@ const THUMBS = {
   // polish = also even out the trips (see POLISH below) - only for the real move
   function assign(bigIt, from, polish = false) {
     const { cell, firstCol, lastCol, firstRow, lastRow } = grid;
-    const b = bigIt.big;
+    const b = bigIt === pinned ? bigIt.pin : bigIt.big;
     const others = items.filter((it) => it !== bigIt);
 
-    // every spot on the grid that isn't too close to the big picture (in cells)
+    // every spot (also half-way between two grid lines) that isn't too close to the big picture (in cells)
     const bx = b.x / cell, by = b.y / cell, bw = b.w / cell, bh = b.h / cell;
     let spots = [];
     for (let row = firstRow; row <= lastRow; row++) {
-      for (let col = firstCol; col <= lastCol; col++) {
+      for (let col = firstCol; col <= lastCol; col += 0.5) {
         const clear = col + THUMBS.WIDTH <= bx - 1 || col >= bx + bw + 1 ||
                       row + THUMBS.MAX_H <= by - 1 || row >= by + bh + 1;
         if (clear) spots.push([col, row]);
@@ -288,8 +312,8 @@ const THUMBS = {
         if (cost < bestCost) { bestCost = cost; best = s; }
       }
       spotOf.set(it, best);
-      // spots too close to the one just taken are gone (1 empty cell between, rows 2 apart)
-      spots = spots.filter(([c, r]) => Math.abs(c - best[0]) >= THUMBS.STEP || Math.abs(r - best[1]) >= THUMBS.STEP);
+      // spots too close to the one just taken are gone (half an empty cell between, rows 2 apart)
+      spots = spots.filter(([c, r]) => Math.abs(c - best[0]) >= THUMBS.AROUND_X || Math.abs(r - best[1]) >= THUMBS.STEP);
     }
     const allPlaced = spotOf.size === others.length;
 
@@ -301,7 +325,7 @@ const THUMBS = {
       const placedList = [...spotOf.keys()];
       const cost = (it, s) => { const p = at.get(it); return (s[0] - p[0]) ** 2 + (s[1] - p[1]) ** 2; };
       const free = (s, except) => placedList.every((o) => o === except ||
-        Math.abs(spotOf.get(o)[0] - s[0]) >= THUMBS.STEP || Math.abs(spotOf.get(o)[1] - s[1]) >= THUMBS.STEP);
+        Math.abs(spotOf.get(o)[0] - s[0]) >= THUMBS.AROUND_X || Math.abs(spotOf.get(o)[1] - s[1]) >= THUMBS.STEP);
       for (let pass = 0, better = true; better && pass < 30; pass++) {
         better = false;
         for (let i = 0; i < placedList.length; i++) {
@@ -324,7 +348,7 @@ const THUMBS = {
       const s = spotOf.get(it);
       offsets.set(it, s ? [s[0] * cell - it.base.x, s[1] * cell - it.base.y] : [0, 0]);
     });
-    return { offsets, allPlaced };
+    return { offsets, allPlaced, lost: new Set(others.filter((it) => !spotOf.has(it))) };
   }
 
   // ---------- 3. EVERY FRAME ----------
@@ -336,9 +360,13 @@ const THUMBS = {
     const dt = Math.min(64, now - last);
     last = now;
 
-    // grow / shrink
+    // grow / shrink (a clicked picture stays big, whatever is hovered)
+    const active = pinned || hovered;
     for (const it of items) {
-      const goal = it === hovered ? 1 : 0;
+      const pinGoal = it === pinned ? 1 : 0;
+      it.p += (pinGoal - it.p) * step(THUMBS.GROW, dt);
+      if (Math.abs(pinGoal - it.p) < 0.0005) it.p = pinGoal;
+      const goal = it === active ? 1 : 0;
       it.g += (goal - it.g) * step(THUMBS.GROW, dt);
       if (Math.abs(goal - it.g) < 0.0005) it.g = goal;
     }
@@ -347,10 +375,11 @@ const THUMBS = {
     //   still growing (not at its final size yet) -> pushed away
     //   at its final size                         -> fly to their NEW places around it
     //   nothing hovered                           -> fly back to their usual spots
-    const growing = items.filter((it) => it === hovered && it.g < THUMBS.SETTLED);
+    const growing = items.filter((it) => it === active &&
+      (it === pinned ? Math.min(it.g, it.p) : it.g) < THUMBS.SETTLED);
     let targets = null, rate = THUMBS.RETURN;
     if (growing.length) { targets = pushTargets(growing); rate = THUMBS.PUSH; }
-    else if (hovered) targets = findNewPlaces(hovered);
+    else if (active) targets = findNewPlaces(active);
     for (const it of items) {
       const t = targets && targets.get(it);
       const [gx, gy] = t || [0, 0];
@@ -360,9 +389,14 @@ const THUMBS = {
       if (Math.abs(gy - it.oy) < 0.05) it.oy = gy;
 
       // the light: on everything except the hovered one, while something is hovered
-      const lit = hovered && it !== hovered ? 1 : 0;
+      const lit = active && it !== active ? 1 : 0;
       it.lit += (lit - it.lit) * step(THUMBS.EXPOSE, dt);
       if (Math.abs(lit - it.lit) < 0.002) it.lit = lit;
+
+      // no free spot next to the clicked picture: fade out
+      const hide = pinned && newPlaces && newPlaces.for === pinned && newPlaces.lost && newPlaces.lost.has(it) ? 1 : 0;
+      it.hide += (hide - it.hide) * step(THUMBS.EXPOSE, dt);
+      if (Math.abs(hide - it.hide) < 0.002) it.hide = hide;
     }
 
     // draw
@@ -373,21 +407,53 @@ const THUMBS = {
       s.top = r.y + 'px';
       s.width = r.w + 'px';
       s.height = r.h + 'px';
-      s.zIndex = it.g > 0 ? 10 + Math.round(it.g * 100) : 1;   // the growing one on top
+      s.zIndex = it.g > 0 || it.p > 0 ? 10 + Math.round((it.g + it.p) * 100) : 1;   // the growing one on top
       s.setProperty('--lit', it.lit.toFixed(3));
+      s.setProperty('--hide', it.hide.toFixed(3));
     }
     requestAnimationFrame(frame);
   }
 
   // ---------- 4. WHICH ONE IS HOVERED ----------
-  addEventListener('pointermove', (e) => {
+  const itemAt = (e) => {
     const el = e.target.closest && e.target.closest('.grid-gallery > *');
-    const it = (el && items.find((o) => o.el === el)) || null;
+    return (el && items.find((o) => o.el === el)) || null;
+  };
+  addEventListener('pointermove', (e) => {
+    if (pinned) return;   // a clicked picture stays until you click outside it
+    const it = itemAt(e);
     // a new one, only while it's still small (so a grown picture doesn't jump in size)
     if (it && it !== hovered && it.g === 0) fitBig(it);
     hovered = it;
   });
   document.documentElement.addEventListener('pointerleave', () => (hovered = null));
+
+  // ---------- 5. CLICK: stays big until a click outside ----------
+  const sound = (name) => window.glitchSound && glitchSound.confirm(name);   // js/glitch-sound.js
+  function unpin(quiet) {
+    if (!quiet) sound('imageClose');
+    pinned = null;
+    document.body.classList.remove('picture-pinned');
+    hovered = null;
+    newPlaces = null;
+  }
+  addEventListener('click', (e) => {
+    const it = itemAt(e);
+    if (pinned) {
+      // outside: everything flies back (a button there makes its own sound)
+      if (it !== pinned) unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle'));
+      return;
+    }
+    if (!it) return;
+    if (it.g === 0) fitBig(it);     // (touch: there was no hover before the tap)
+    sound('image');
+    pinned = it;
+    document.body.classList.add('picture-pinned');   // switches PREVIOUS / NEXT off (js/project-nav.js)
+    newPlaces = null;
+  });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && pinned) unpin();
+  });
 
   // ---------- START ----------
   items.forEach((it) => {
@@ -398,4 +464,22 @@ const THUMBS = {
   addEventListener('resize', layout);
   layout();
   requestAnimationFrame(frame);
+
+  // ---------- LOADING ----------
+  // like the boxes on home: the thumbnails flicker in one after the other, but in a RANDOM order
+  // all over the screen (css "thumb-in"). Each one waits for its own picture, but a slow one doesn't hold up the rest.
+  const turns = items.map((_, i) => i);      // 0, 1, 2 ... shuffled: whose turn it is when
+  for (let i = turns.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [turns[i], turns[j]] = [turns[j], turns[i]];
+  }
+  items.forEach((it, i) => {
+    const { el } = it;
+    const loaded = new Promise((done) => {
+      if (el.complete || el.readyState >= 1) return done();
+      ['load', 'loadedmetadata', 'error'].forEach((type) => el.addEventListener(type, done, { once: true }));
+    });
+    const turn = new Promise((done) => setTimeout(done, calm ? 0 : turns[i] * THUMBS.LOAD_STEP));
+    Promise.all([loaded, turn]).then(() => el.classList.add('shown'));
+  });
 })();

@@ -89,7 +89,8 @@ window.glitchSound = (() => {
   const SOUNDS = {
     nav:      { noise: 0.06, beeps: [440, 660],       beepTime: 0.07, wave: 'triangle' }, // HOME / ABOUT
     dropdown: { noise: 0.06, beeps: [660, 990],       beepTime: 0.07, wave: 'square' },   // choosing a project in the dropdown
-    image:    { noise: 0.04, beeps: [990, 1320],      beepTime: 0.05, wave: 'square' },   // the pictures on home
+    image:    { noise: 0.04, beeps: [990, 1320],      beepTime: 0.05, wave: 'square' },   // the pictures on home, opening one on the ?#@!+/ page
+    imageClose: { noise: 0.04, beeps: [1320, 990],    beepTime: 0.05, wave: 'square' },   // closing it again (falling)
     language: { noise: 0.03, beeps: [880],            beepTime: 0.06, wave: 'sine' },     // EN / DE
     next:     { noise: 0.06, beeps: [523, 784],       beepTime: 0.07, wave: 'sawtooth' }, // NEXT (rising)
     previous: { noise: 0.06, beeps: [784, 523],       beepTime: 0.07, wave: 'sawtooth' }, // PREVIOUS (falling)
@@ -143,9 +144,10 @@ window.glitchSound = (() => {
   // ========== WHICH BUTTON PLAYS WHICH SOUND ==========
   //   [ what you click (CSS selector),   name of the sound in SOUNDS above ]
   // To give something else a sound: add a line. To change a button's sound: change the name.
-  // (Three are set elsewhere, because they need their own timing:
+  // (Four are set elsewhere, because they need their own timing:
   //   choosing a project in the dropdown -> 'dropdown' (js/nav.js)
   //   PREVIOUS / NEXT -> 'previous' / 'next' (js/project-nav.js)
+  //   opening / closing a picture on the ?#@!+/ page -> 'image' / 'imageClose' (js/grid-gallery.js)
   //   SOUND back on -> 'soundOn' (the mute toggle below))
   const BUTTON_SOUNDS = [
     ['.nav > a:not(.active)',            'nav'],      // HOME / ABOUT (not the page you're on)

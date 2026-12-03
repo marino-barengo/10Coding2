@@ -270,6 +270,8 @@
     //   "text" - the image's own description (optional, it comes first)
     //   then the project's facts (PROJECT_INFO below): category, name, format, year
     //   ?#@!+/ images (no project page) without a "text": glitching letters, until they get one
+    //   an image can also have its own "category", "categoryDe", "format" and "year":
+    //   they replace the project's facts (and there's no glitch, also without a "text")
     // "textDe" is the German version of "text" (shown when DE is chosen top right).
     // Every frame that is NOT listed here stays a coloured box.
     // Frame 0 is the one in the big preview when the page opens.
@@ -344,7 +346,7 @@
       10: { src: 'data/ColorSpotlight_00157.webp',   link: 'fanfare.html', text: '' },  // Master concerts poster -> FANFARE
       91: { src: 'data/ColorSpotlight 4_00023.webp', link: 'experimental.html', text: '' },
       // more experiments (on no project page)
-      2:  { src: 'data/sketch06.webp',                link: 'experimental.html', text: '' },
+      2:  { src: 'data/sketch06-rotated.webp',                link: 'experimental.html', text: '' },
       5:  { src: 'data/sketch03.webp',                link: 'experimental.html', text: '' },
       8:  { src: 'data/SPers-09-MarinoBarengo.webp',  link: 'experimental.html', text: '' },
       11: { src: 'data/3Dwide.webp',                  link: 'experimental.html', text: '' },
@@ -354,9 +356,23 @@
       23: { src: 'data/home02.webp',                  link: 'experimental.html', text: '' },
       26: { src: 'data/Der Durchschuss liegt2.webp',  link: 'experimental.html', text: '' },
       29: { src: 'data/TypozineFinal-2.webp',         link: 'experimental.html', text: '' },
-      32: { src: 'data/Body4-3.webp',                 link: 'experimental.html', text: '' },
-      35: { src: 'data/Body4-15.webp',                link: 'experimental.html', text: '' },
+      32: { src: 'data/Body4-3.webp',                 link: 'toutbouge.html', text: '' },
+      35: { src: 'data/Body4-15.webp',                link: 'toutbouge.html', text: '' },
       38: { src: 'data/05Roehre-C.webp',              link: 'experimental.html', text: '' },
+      // collages (year: left out = the years of ?#@!+/ from PROJECT_INFO)
+      19: { src: 'rightdata/experimentalsketch290x210mm2.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm', year: '2024' },
+      56: { src: 'rightdata/experimentalsketch290x210mm08.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm' },
+      37: { src: 'rightdata/experimentalsketch210x290mm09.jpg', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm' },
+      50: { src: 'rightdata/experimentalsketch210x290mm10.jpg', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm' },
+      64: { src: 'rightdata/experimentalsketch210x290mm12.jpg', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm' },
+      76: { src: 'rightdata/experimentalsketch210x290mm15.jpg', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm' },
+      92: { src: 'rightdata/experimentalsketch210x290mm16.jpg', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm' },
+      // sketches
+      53: { src: 'rightdata/experimentalsketch145x210mm9.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '145 × 210 mm' },
+      62: { src: 'rightdata/experimentalsketch145x210mm17.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '145 × 210 mm' },
+      71: { src: 'rightdata/experimentalsketch290x210mm03.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm' },
+      80: { src: 'rightdata/experimentalsketch290x210mm6.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm' },
+      95: { src: 'rightdata/experimentalsketch290x210mm07.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm' },
     };
 
     // RANDOM ORDER: on every reload the pictures get new, random spots.
@@ -415,39 +431,65 @@
 
     // GLITCH CAPTION: for ?#@!+/ images without their own text yet - letters and signs that keep
     // changing. Every image gets its own line lengths, so each one looks like its own (unreadable) text.
-    // Every SOON_EVERY the letters settle into "COMING SOON" for a moment, then break up again.
+    // Every SOON_EVERY the letters slowly form "COMING SOON", one by one, stay for a moment,
+    // and slowly break up again the same way.
     const GLITCH_SIGNS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ?#@!+/%&*$<>[]0123456789';
     const GLITCH_PACE = 70;     // ms between two changes (lower = more nervous)
     const GLITCH_SHARE = 0.3;   // share of the letters that change each time
     const SOON = { en: 'COMING SOON', de: 'DEMNÄCHST' };
-    const SOON_EVERY = 10000;   // ms - how often "COMING SOON" appears
-    const SOON_SHOW = 2000;     // ms - how long it stays (included in SOON_EVERY)
-    const SOON_SETTLE = 400;    // ms - how long its letters take to settle out of the glitch
+    const SOON_EVERY = 10000;   // ms - one whole round: glitch, form, stay, break up
+    const SOON_FORM = 2500;     // ms - how long the word takes to form (higher = slower)
+    const SOON_SHOW = 2000;     // ms - how long it stays
+    const SOON_BREAK = 2500;    // ms - how long it takes to break up again
+                                // (what's left of SOON_EVERY is pure glitch)
     let glitchTimer = null;
     const randomSign = () => GLITCH_SIGNS[(Math.random() * GLITCH_SIGNS.length) | 0];
     function startGlitch(frame) {
       clearInterval(glitchTimer);
       // line lengths from the frame number: always the same for the same image
       const lengths = [9 + ((frame * 7) % 12), 5 + ((frame * 11) % 9), 4 + ((frame * 5) % 6)];
-      let lines = lengths.map((n) => Array.from({ length: n }, randomSign));
-      const draw = () => (caption.textContent = lines.map((l) => l.join('')).join('\n'));
-      draw();
+      const word = () => SOON[document.documentElement.dataset.lang === 'de' ? 'de' : 'en'];
+      const longest = Math.max(...lengths, ...Object.values(SOON).map((w) => w.length));
+      const noise = lengths.map(() => Array.from({ length: longest }, randomSign));
+      // every letter of the word has its own moment to lock in (0.3 to 1) - so it forms bit by bit
+      const locks = Array.from({ length: longest }, () => 0.3 + 0.7 * Math.random());
+
+      // formed: 0 = pure glitch ... 1 = the word
+      const draw = (formed) => {
+        const w = word();
+        const bend = Math.min(1, formed / 0.8);   // the lines change length first, a sign at a time
+        const lastLine = lengths.length - 1;
+        caption.textContent = lengths
+          .map((from, l) => {
+            // the last line becomes the word, the lines above it shrink away
+            const n = Math.round(mix(from, l === lastLine ? w.length : 0, bend));
+            let text = '';
+            for (let i = 0; i < n; i++) {
+              const at = w.length - n + i;         // counted from the end: the word's end stays put
+              text += l === lastLine && at >= 0 && formed >= locks[at] ? w[at] : noise[l][i];
+            }
+            return text;
+          })
+          .filter(Boolean)
+          .join('\n');
+      };
+      draw(0);
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // calm: stays still
+      const soft = (t) => t * t * (3 - 2 * t);     // starts and ends slowly
       const start = performance.now();
       glitchTimer = setInterval(() => {
-        // where in the 10 seconds are we? The last SOON_SHOW of them: "COMING SOON"
-        const at = (performance.now() - start) % SOON_EVERY;
-        const soonFor = at - (SOON_EVERY - SOON_SHOW);
-        if (soonFor >= 0) {
-          const word = SOON[document.documentElement.dataset.lang === 'de' ? 'de' : 'en'];
-          const settled = Math.min(1, soonFor / SOON_SETTLE);   // 0 = all glitch ... 1 = all real letters
-          caption.textContent = [...word]
-            .map((c) => (c === ' ' || Math.random() < settled ? c : randomSign()))
-            .join('');
-          return;
-        }
-        lines = lines.map((l) => l.map((c) => (Math.random() < GLITCH_SHARE ? randomSign() : c)));
-        draw();
+        // where in the round are we? pure glitch first, then form, stay, break up
+        const at = ((performance.now() - start) % SOON_EVERY) - (SOON_EVERY - SOON_FORM - SOON_SHOW - SOON_BREAK);
+        let formed = 0;
+        if (at >= SOON_FORM + SOON_SHOW) formed = soft(1 - (at - SOON_FORM - SOON_SHOW) / SOON_BREAK);
+        else if (at >= SOON_FORM) formed = 1;
+        else if (at > 0) formed = soft(at / SOON_FORM);
+        // the signs get calmer the more the word is formed
+        const share = GLITCH_SHARE * (1 - 0.6 * formed);
+        noise.forEach((line) => line.forEach((c, i) => {
+          if (Math.random() < share) line[i] = randomSign();
+        }));
+        draw(formed);
       }, GLITCH_PACE);
     }
     function stopGlitch() {
@@ -461,10 +503,14 @@
       const lang = document.documentElement.dataset.lang;
       const info = image && PROJECT_INFO[image.link];
       const own = image && ((lang === 'de' && image.textDe) || image.text);   // the image's own description
-      const glitch = image && !own && image.link === 'experimental.html';
-      const category = info && ((lang === 'de' && info.categoryDe) || info.category);
+      const glitch = image && !own && !image.category && image.link === 'experimental.html';
+      // the image's own facts come first, otherwise the project's
+      const facts = image && image.category ? image : info;
+      const category = facts && ((lang === 'de' && facts.categoryDe) || facts.category);
+      const format = image && (image.format || (info && info.format));
+      const year = image && (image.year || (info && info.year));
       const text = image && !glitch
-        ? [own, category, info && info.name, info && info.format, info && info.year].filter(Boolean).join('\n')
+        ? [own, category, info && info.name, format, year].filter(Boolean).join('\n')
         : null;
       const resting = speed < 0.05; // the gallery (almost) stands still
 
