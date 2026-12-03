@@ -28,6 +28,10 @@ const THUMBS = {
   NAV_ROWS: 2,       // rows kept free at the top (the nav)
   EDGE: 1,           // cells kept free at the other screen edges
 
+  // PHONES: if the thumbnails don't fit on the screen, the page scrolls (only on screens narrower than this, px)
+  SCROLL_BELOW: 900,
+  SCROLL_END: 2,     // empty rows below the last thumbnail (SOUND / MUTE and EN / DE sit there)
+
   // the big picture
   BIG_MAX_H: 18,     // at most this tall (cells), and never bigger than the screen allows
   AROUND_X: 1.5,     // around a big picture the others move closer together: a new one every 1.5 cells
@@ -102,6 +106,11 @@ const THUMBS = {
     const perRow = Math.max(1, Math.floor((room - WIDTH) / STEP) + 1);
     const rowCount = Math.ceil(items.length / perRow);
     const usedRows = (rowCount - 1) * STEP + Math.ceil(MAX_H);
+    // PHONE: they don't all fit -> the page gets as long as it needs to be, and scrolls (css "thumbs-scroll")
+    const scrolls = W < THUMBS.SCROLL_BELOW && NAV_ROWS + usedRows + EDGE > rows;
+    const pageRows = scrolls ? NAV_ROWS + usedRows + THUMBS.SCROLL_END : rows;
+    document.documentElement.classList.toggle('thumbs-scroll', scrolls);
+    box.style.height = scrolls ? pageRows * cell + 'px' : '';
     // centred on the screen (by whole cells, so it stays on the grid), below the nav
     const firstRow = Math.max(NAV_ROWS, Math.floor((rows - usedRows) / 2));
 
@@ -111,13 +120,13 @@ const THUMBS = {
       firstCol: EDGE,
       lastCol: cols - EDGE - WIDTH,
       firstRow: NAV_ROWS,
-      lastRow: rows - EDGE - Math.ceil(MAX_H),   // a thumbnail must still fit above the bottom edge
+      lastRow: pageRows - EDGE - Math.ceil(MAX_H),   // a thumbnail must still fit above the bottom edge
       // the area the big picture may use (px)
       areaX: EDGE * cell,
       areaY: NAV_ROWS * cell,
       areaW: (cols - 2 * EDGE) * cell,
       areaH: Math.min(BIG_MAX_H, rows - NAV_ROWS - EDGE) * cell,
-      areaBottom: (rows - EDGE) * cell,
+      areaBottom: (pageRows - EDGE) * cell,
     };
     newPlaces = null;
 
@@ -164,7 +173,8 @@ const THUMBS = {
     const padX = W < 900 ? THUMBS.PIN_PAD_PHONE : wide ? THUMBS.PIN_PAD_WIDE : THUMBS.PIN_PAD;
     const h = Math.min(H - 2 * THUMBS.PIN_PAD, (W - 2 * padX) / it.format);
     const w = h * it.format;
-    return { x: (W - w) / 2, y: (H - h) / 2, w, h };
+    const top = document.documentElement.classList.contains('thumbs-scroll') ? scrollY : 0;   // the part you see
+    return { x: (W - w) / 2, y: top + (H - h) / 2, w, h };
   }
 
   // on hover: make the big picture smaller (1 cell at a time) until every other thumbnail
@@ -420,6 +430,7 @@ const THUMBS = {
     return (el && items.find((o) => o.el === el)) || null;
   };
   addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;   // fingers scroll and tap, they don't hover
     if (pinned) return;   // a clicked picture stays until you click outside it
     const it = itemAt(e);
     // a new one, only while it's still small (so a grown picture doesn't jump in size)
@@ -447,6 +458,7 @@ const THUMBS = {
     if (!it) return;
     if (it.g === 0) fitBig(it);     // (touch: there was no hover before the tap)
     sound('image');
+    it.pin = pinRect(it, document.documentElement.clientWidth, innerHeight);   // where you've scrolled to
     pinned = it;
     document.body.classList.add('picture-pinned');   // switches PREVIOUS / NEXT off (js/project-nav.js)
     newPlaces = null;

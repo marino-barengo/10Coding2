@@ -11,6 +11,7 @@
     right: 0;                   /* full width, so the middle column can sit in the centre */
     z-index: 10;                /* keeps the nav above the video */
     mix-blend-mode: difference; /* blends the whole nav with the video behind it */
+    transform: translateZ(0);   /* own layer: phones (iOS) otherwise often don't blend over videos / filtered pictures */
 
     /* 3 columns: HOME | PROJECTS (or the project title) | ABOUT
        The two outer columns are always equally wide (1fr each), so the middle
@@ -451,6 +452,22 @@ html:has(body.thumbs-page){
     -webkit-user-drag: none;
     opacity: 0;                     /* invisible until it's its turn (LOADING in js/grid-gallery.js) */
     pointer-events: none;
+}
+/* PHONE: the thumbnails don't fit on one screen, so the page scrolls (js/grid-gallery.js sets the length).
+   While a picture is tapped big the page stays where it is. */
+html.thumbs-scroll:has(body.thumbs-page){
+    overflow: hidden auto;
+}
+html.thumbs-scroll:has(body.picture-pinned){
+    overflow: hidden;
+}
+.thumbs-scroll .thumbs-page{
+    height: auto;
+}
+.thumbs-scroll .thumbs-page .grid-gallery{
+    position: relative;             /* scrolls with the page */
+    inset: auto;
+    z-index: 0;                     /* below the nav */
 }
 /* LOADING: each thumbnail flickers in when it's its turn (same flicker as the boxes on home) */
 @keyframes thumb-in{
@@ -1036,9 +1053,12 @@ body.pixelated .nokia-stage{
 }
 
 /* each title inverts against the box underneath it,
-   so it reads white on the black box and black next to it - also while the box slides */
+   so it reads white on the black box and black next to it - also while the box slides.
+   The project titles and years in the dropdown too (not the chosen one: it has its own box) */
 .nav.has-box > a,
-.nav.has-box summary{
+.nav.has-box summary,
+.nav.has-box .dropdown-list li:not(.selected) a,
+.nav.has-box .dropdown-list li:not(.selected) .year{
     mix-blend-mode: difference;
 }
 

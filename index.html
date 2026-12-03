@@ -170,12 +170,17 @@
     const STRAIGHT_AT = 600;     // screens this narrow or narrower: a straight line down (px) = PHONE
 
     // PHONE (screen STRAIGHT_AT or narrower): one straight line of boxes down the left side.
-    // The big preview sits IN the line, almost as wide as the screen; the line goes on below it
-    // and leaves at the bottom edge. (Measured in cells - on a phone the screen is PHONE_COLUMNS wide.)
-    const PHONE_LEFT = 1;        // column of the line (and the preview's left edge)
-    const PHONE_RIGHT_GAP = 1.5; // cells free right of the preview (the scrollbar sits there)
+    // The big preview sits IN the line: a picture doesn't move to the middle, it SCALES from its
+    // left edge until it fills the screen's width (PHONE_GAP on both sides = centred).
+    // The line goes on below it (the boxes there are pushed down by the picture's height)
+    // and leaves at the bottom edge. (Cells: on a phone the screen is PHONE_COLUMNS wide.)
+    const PHONE_GAP = 10;        // px left of the line / left and right of the big picture / below a very tall one
     const PHONE_TOP = 1;         // row of the first box
-    const PHONE_BOTTOM = 2.5;    // rows kept free at the bottom (SOUND / MUTE and EN / DE sit there)
+    const PHONE_ABOVE = 2;       // how many boxes above the big picture
+    const PHONE_PREVIEW_TOP = 124; // px: the big picture starts at least this far down (room for nav + caption)
+    const PHONE_BOTTOM = 2.5;    // rows kept free of boxes at the bottom (SOUND / MUTE and EN / DE sit there)
+    const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen below a picture this wide (width / height)
+    let phonePreview = null;     // the big preview's spot (phone only)
 
     // (not called "top"/"left": the browser already uses those names)
     const lLeft = L_LEFT;
@@ -234,30 +239,45 @@
       AHEAD = 1;   // the preview is the second-last spot
     }
 
-    // PHONE: boxes come in from above, go down the left, grow into the preview in the middle,
+    // PHONE: boxes come in from above, go down the left, grow from their left edge into the preview,
     // shrink back into the line below it and leave over the bottom edge
     function buildPhonePath() {
       const rows = innerHeight / CELL;                              // how many cells fit in the height
-      const previewW = PHONE_COLUMNS - PHONE_LEFT - PHONE_RIGHT_GAP;
-      const previewH = Math.min(previewW, rows - PHONE_TOP - PHONE_BOTTOM - 4);   // a square, if it fits
-      // boxes above the preview: as many as put it (about) in the middle - a little higher rather than lower
-      const above = Math.max(1, Math.floor(((rows - previewH) / 2 - PHONE_TOP) / L_GAP));
-      const previewTop = PHONE_TOP + above * L_GAP;                 // 1 empty cell after the last box
+      const left = PHONE_GAP / CELL;
+      const previewW = PHONE_COLUMNS - 2 * left;
+      const previewTop = Math.max(PHONE_TOP + PHONE_ABOVE * L_GAP, PHONE_PREVIEW_TOP / CELL);
+      const first = previewTop - PHONE_ABOVE * L_GAP;
+      const previewH = Math.max(4, rows - previewTop - left);       // tallest a picture may get
 
       spots.length = 0;
-      spots.push({ col: PHONE_LEFT, row: -3, w: 1, h: 1 });         // start: hidden above the top
-      for (let i = 0; i < above; i++) spots.push({ col: PHONE_LEFT, row: PHONE_TOP + i * L_GAP, w: 1, h: 1 });
-      spots.push({ col: PHONE_LEFT, row: previewTop, w: previewW, h: previewH,                  // the big preview
-                   centre: PHONE_LEFT + previewW / 2, minLeft: PHONE_LEFT, maxRight: PHONE_LEFT + previewW, middle: true });
-      for (let r = previewTop + previewH + 1; r + SMALL_MAX_H <= rows - PHONE_BOTTOM; r += L_GAP) {
-        spots.push({ col: PHONE_LEFT, row: r, w: 1, h: 1 });       // the line goes on below it
+      spots.push({ col: left, row: -3, w: 1, h: 1 });               // start: hidden above the top
+      for (let i = 0; i < PHONE_ABOVE; i++) spots.push({ col: left, row: first + i * L_GAP, w: 1, h: 1 });
+      phonePreview = { col: left, row: previewTop, w: previewW, h: previewH,                     // the big preview
+                       centre: PHONE_COLUMNS / 2, minLeft: left, maxRight: left + previewW, fromTop: true };
+      const at = spots.push(phonePreview) - 1;
+      for (let r = previewTop + previewW / PHONE_FLAT + 1; r + SMALL_MAX_H <= rows - PHONE_BOTTOM; r += L_GAP) {
+        spots.push({ col: left, row: r, w: 1, h: 1 });              // the line goes on below it
       }
-      spots.push({ col: PHONE_LEFT, row: rows + 3, w: 1, h: 1 });   // end: off the bottom edge
+      spots.push({ col: left, row: rows + 3, w: 1, h: 1 });         // end: off the bottom edge
 
-      L_HEIGHT = above * L_GAP;
-      WIGGLE_SPOTS = above + 1;
+      L_HEIGHT = PHONE_ABOVE * L_GAP;
+      WIGGLE_SPOTS = PHONE_ABOVE + 1;
       COUNT = spots.length;
-      AHEAD = COUNT - 1 - spots.findIndex((spot) => spot.w > 1);   // the boxes below the preview count too
+      AHEAD = COUNT - 1 - at;   // the boxes below the preview count too
+    }
+
+    // PHONE, every frame: the boxes below the preview make room for the picture's height
+    function placeBelowPreview() {
+      const at = spots.indexOf(phonePreview);
+      const rows = innerHeight / CELL;
+      const frame = current + AHEAD, a = Math.floor(frame);
+      const heightOf = (f) => sizeIn(phonePreview, aspectOf(f)).h;
+      const h = mix(heightOf(a), heightOf(a + 1), frame - a);       // between two pictures: in between
+      for (let i = at + 1; i < spots.length - 1; i++) {
+        const row = phonePreview.row + h + 1 + (i - at - 1) * L_GAP;
+        // no room left above the bottom corners: off the screen
+        spots[i].row = row + SMALL_MAX_H <= rows - PHONE_BOTTOM ? row : rows + 3;
+      }
     }
     const SMALL_MAX_H = 1.5; // a small box is never taller than this (75px on a wide screen) - very tall pictures get narrower instead
     buildPath();
@@ -360,20 +380,20 @@
       32: { src: 'data/Body4-3.webp',                 link: 'toutbouge.html', text: '' },
       35: { src: 'data/Body4-15.webp',                link: 'toutbouge.html', text: '' },
       // collages (year: left out = the years of ?#@!+/ from PROJECT_INFO)
-      19: { src: 'rightdata/experimentalsketch290x210mm2024.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm', year: '2024' },
-      56: { src: 'rightdata/experimentalsketch290x210mm2025.2.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm', year: '2025' },
-      37: { src: 'rightdata/rotated/experimentalsketch210x290mm2025.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
-      50: { src: 'rightdata/rotated/experimentalsketch210x290mm102024.2.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
-      64: { src: 'rightdata/rotated/experimentalsketch210x290mm2025.3.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
-      76: { src: 'rightdata/rotated/experimentalsketch210x290mm2025.4.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
-      92: { src: 'rightdata/rotated/experimentalsketch210x290mm2024.3.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
-      47: { src: 'rightdata/rotated/experimentalcollage210x290mm2024.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
+      19: { src: 'rightdata/cropped/experimentalsketch290x210mm2024.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm', year: '2024' },
+      56: { src: 'rightdata/cropped/experimentalsketch290x210mm2025.2.webp', link: 'experimental.html', category: 'COLLAGE', format: '290 × 210 mm', year: '2025' },
+      37: { src: 'rightdata/cropped/experimentalsketch210x290mm2025.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
+      50: { src: 'rightdata/cropped/experimentalsketch210x290mm102024.2.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
+      64: { src: 'rightdata/cropped/experimentalsketch210x290mm2025.3.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
+      76: { src: 'rightdata/cropped/experimentalsketch210x290mm2025.4.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2025' },
+      92: { src: 'rightdata/cropped/experimentalsketch210x290mm2024.3.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
+      47: { src: 'rightdata/cropped/experimentalcollage210x290mm2024.webp', link: 'experimental.html', category: 'COLLAGE', format: '210 × 290 mm', year: '2024' },
       // sketches
-      53: { src: 'rightdata/experimentalsketch145x210mm9.2026.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '145 × 210 mm', year: '2026' },
+      53: { src: 'rightdata/cropped/experimentalsketch145x210mm9.2026.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '145 × 210 mm', year: '2026' },
       62: { src: 'rightdata/experimentalsketch145x210mm17.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '145 × 210 mm', year: '2025' },
-      71: { src: 'rightdata/experimentalsketch290x210mm03.2026.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2026' },
-      80: { src: 'rightdata/experimentalsketch290x210mm6.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
-      95: { src: 'rightdata/experimentalsketch290x210mm07.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
+      71: { src: 'rightdata/cropped/experimentalsketch290x210mm03.2026.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2026' },
+      80: { src: 'rightdata/cropped/experimentalsketch290x210mm6.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
+      95: { src: 'rightdata/cropped/experimentalsketch290x210mm07.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
     };
 
     // RANDOM ORDER: on every reload the pictures get new, random spots.
@@ -541,7 +561,7 @@
       if (isPhone()) {
         caption.classList.add('above');
         caption.style.transform =
-          `translate(${(PHONE_LEFT + 2) * CELL}px, ${preview.y - CELL / 2}px) translate(0, -100%)`;
+          `translate(${PHONE_GAP + 2 * CELL}px, ${preview.y - CELL / 2}px) translate(0, -100%)`;
         return;
       }
       // right edge = left edge of the last box in the bottom row; bottom = CAPTION_ABOVE cells above that row
@@ -706,7 +726,7 @@
     //   big spots: the picture stands on the spot's bottom line (grows upwards and to the right)
     function topIn(spot, size) {
       if (spot.w === 1) return spot.row;
-      if (spot.middle) return spot.row + (spot.h - size.h) / 2;   // phone: centred up and down
+      if (spot.fromTop) return spot.row;   // phone: grows downwards from its place in the line
       return spot.row + spot.h - size.h;
     }
 
@@ -751,6 +771,8 @@
       // Scrollbar handle follows where you are
       const amount = (current - MIN) / (MAX - MIN);
       thumb.style.top = amount * (bar.clientHeight - thumb.offsetHeight) + 'px';
+
+      if (isPhone()) placeBelowPreview();
 
       boxes.forEach((box, i) => {
         const p = i + current;
