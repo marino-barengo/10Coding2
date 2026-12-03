@@ -172,6 +172,7 @@
     // PHONE (screen STRAIGHT_AT or narrower): one straight line of boxes down the left side.
     // The big preview sits IN the line: a picture doesn't move to the middle, it SCALES from its
     // left edge until it fills the screen's width (PHONE_GAP on both sides = centred).
+    // Every left edge stays on the same line, always - also the very tall pictures (limited by the height).
     // The line goes on below it (the boxes there are pushed down by the picture's height)
     // and leaves at the bottom edge. (Cells: on a phone the screen is PHONE_COLUMNS wide.)
     const PHONE_GAP = 10;        // px left of the line / left and right of the big picture / below a very tall one
@@ -252,8 +253,7 @@
       spots.length = 0;
       spots.push({ col: left, row: -3, w: 1, h: 1 });               // start: hidden above the top
       for (let i = 0; i < PHONE_ABOVE; i++) spots.push({ col: left, row: first + i * L_GAP, w: 1, h: 1 });
-      phonePreview = { col: left, row: previewTop, w: previewW, h: previewH,                     // the big preview
-                       centre: PHONE_COLUMNS / 2, minLeft: left, maxRight: left + previewW, fromTop: true };
+      phonePreview = { col: left, row: previewTop, w: previewW, h: previewH, fromTop: true };   // the big preview (no "centre": its left edge stays on the line)
       const at = spots.push(phonePreview) - 1;
       for (let r = previewTop + previewW / PHONE_FLAT + 1; r + SMALL_MAX_H <= rows - PHONE_BOTTOM; r += L_GAP) {
         spots.push({ col: left, row: r, w: 1, h: 1 });              // the line goes on below it
@@ -790,7 +790,7 @@
         //   swing: two waves mixed, so it looks irregular rather than neat
         //   scrolling: 0 when the gallery stands still -> a straight line again
         const reach = Math.max(0, Math.min(1, 1 - (pos - 1) / (WIGGLE_SPOTS - 1)));
-        if (reach > 0 && WIGGLE) {
+        if (reach > 0 && WIGGLE && !isPhone()) {   // phone: every left edge stays on one line
           const now = performance.now() * WIGGLE_PACE;
           const swing = (Math.sin(now + pos * 1.3) + 0.6 * Math.sin(now * 2.3 + pos * 2.1)) / 1.6;
           const scrolling = Math.min(1, speed * WIGGLE_KICK);
