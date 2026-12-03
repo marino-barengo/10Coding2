@@ -484,8 +484,8 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 }
 
 /* ---------- FILTERS (?#@!+/ page, bottom) ---------- */
-/* one centred row, the same look and distances as the nav: black boxes slide under the chosen words
-   (js/grid-gallery.js, "FILTERS"; the boxes themselves are css "SLIDING BOX"), the others flicker on hover */
+/* one centred row, the same look and distances as the nav: a black box slides under the chosen word
+   (js/grid-gallery.js, "FILTERS"; the box itself is css "SLIDING BOX"), the others flicker on hover */
 .filters{
     position: fixed;
     left: 0;
@@ -803,17 +803,17 @@ html{
     max-width: calc((100% - 50px) / 2 + 20px);   /* ... at most 3/6: (row - 5 gaps) / 6 * 3 + 2 gaps */
     margin: 0;
     font-family: Helvetica, sans-serif;
-    font-size: 13px;
-    line-height: 18px;           /* same as the about text */
+    font-size: 14.4px;           /* all texts that aren't in caps */
+    line-height: 20px;
 }
 /* CAPTION: one sentence above the text, one empty line between them */
 .project-caption{
-    margin-bottom: 18px !important;
+    margin-bottom: 20px !important;
 }
 /* a caption BELOW the text (about page): the empty line goes above it instead */
 .project-caption.below{
     margin-bottom: 0 !important;
-    margin-top: 18px !important;
+    margin-top: 20px !important;
 }
 /* the text block: the paragraph inside fills it; the technical data hangs on its left */
 .project-body{
@@ -839,7 +839,7 @@ html{
 /* ---------- FOOTER (project pages) ---------- */
 /* At the very bottom of the page, after the gallery - it scrolls with the page, it doesn't stick.
    Same 6 columns as the gallery: the facts (format, category, year) in the 1st column,
-   the collaborators in the 2nd, the client in the next one. Same type as the project text (13px). */
+   the collaborators in the 2nd, the client from the 3rd. In caps: 13px. */
 .project-footer{
     display: grid;
     box-sizing: border-box;     /* the 100px include the padding */
@@ -849,7 +849,7 @@ html{
     column-gap: 10px;
     padding: 0 10px 15px;       /* 15px from the bottom edge, like the nav from the top */
     font-family: Helvetica, sans-serif;
-    font-size: 13px;            /* same as the project text */
+    font-size: 13px;            /* texts in caps stay 13px */
     line-height: 18px;
 }
 .project-footer .project-facts,
@@ -865,15 +865,28 @@ html{
     padding: 0;
 }
 
-/* the client: in the next free column, may use the columns after it too (long names) */
-.project-footer .project-client{
-    grid-column-end: span 4;
-    white-space: normal;
+/* FIXED SPOTS, the same on every page (a missing one leaves its space empty):
+   facts = 1st column, collaborators = 2nd, client = 3rd to last (long names) */
+.project-footer{
+    grid-template-columns: repeat(6, minmax(0, 1fr));   /* long words don't widen a column */
+    align-content: start;
+    padding-top: 31px;          /* the first line is always here: 100px - 15px - 3 lines */
+}
+.project-footer .project-facts{ grid-column: 1; grid-row: 1; min-height: 54px; }   /* always room for 3 lines, so all start at the same height */
+.project-footer .project-collaborators{ grid-column: 2; grid-row: 1; }
+.project-footer .project-client{ grid-column: 3 / -1; grid-row: 1; white-space: normal; }
+/* medium screens: 3 wider columns, otherwise the texts would overlap */
+@media (max-width: 999.98px){
+    .project-footer{
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
 }
 /* phone: facts, collaborators and client below each other, the full width
    (so the footer gets taller than 100px) */
 @media (max-width: 600px){
     .project-footer{
+        align-content: end;
+        padding-top: 0;
         row-gap: 18px;              /* one empty line */
         padding-bottom: 52px;       /* above SOUND / MUTE and EN / DE (15px + 19px + one line) */
     }
@@ -881,6 +894,8 @@ html{
     .project-footer .project-collaborators,
     .project-footer .project-client{
         grid-column: 1 / -1;
+        grid-row: auto;
+        min-height: 0;
     }
 }
 
@@ -1063,9 +1078,9 @@ html{
     position: absolute;
     top: 150px;
     left: 710px;
-    line-height: 18px;
+    line-height: 20px;
 font-family: Helvetica, sans-serif;
-font-size: 13px;
+font-size: 14.4px;
 }
 
 /* 1. The flicker itself: switches between visible and invisible */

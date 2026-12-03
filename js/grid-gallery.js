@@ -13,8 +13,8 @@
 //   4. once it has reached its big size, the others FLY to NEW PLACES on the grid, as a CHAIN:
 //      the ones nearest the big picture take the spots of their neighbours, those move one spot
 //      further out, and so on - every thumbnail only moves a short way (see assign()).
-//   Too many thumbnails for the room left around a big picture? Then the big picture stays a bit
-//   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
+//   Too many thumbnails for the room left around a big picture? Then the big picture gets a bit
+//   smaller (1 cell at a time, down to BIG_MIN); the ones still without a free spot fade out.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
 // CLICK: the picture grows to its biggest size in the middle of the screen (see PIN_... below) and
 //   STAYS big until you click again - anywhere, also on the picture itself (or press Escape).
@@ -34,7 +34,11 @@ const THUMBS = {
   SCROLL_END: 2,     // empty rows below the last thumbnail (FILTERS, SOUND / MUTE and EN / DE sit there)
 
   // the big picture
+  BIG_SIZE: 0.5,     // HOVER SIZE: share of the biggest size that fits on the screen (1 = full, 0.5 = half)
+  BIG_TOP: 1,        // rows kept free above it (the nav)
   BIG_MAX_H: 18,     // at most this tall (cells), and never bigger than the screen allows
+  BIG_MIN: 1,        // may shrink to this share of its hover size to leave room for all thumbnails (1 = doesn't shrink).
+                     // Thumbnails that find no free spot next to it fade out meanwhile.
   AROUND_X: 1.5,     // around a big picture the others move closer together: a new one every 1.5 cells
                      // (2 = same as normal, but then the big pictures get smaller)
   PUSH_GAP: 0.5,     // space the pushed thumbnails keep from the big picture (cells)
@@ -126,9 +130,9 @@ const THUMBS = {
       lastRow: pageRows - EDGE - Math.ceil(MAX_H),   // a thumbnail must still fit above the bottom edge
       // the area the big picture may use (px)
       areaX: EDGE * cell,
-      areaY: NAV_ROWS * cell,
+      areaY: THUMBS.BIG_TOP * cell,
       areaW: (cols - 2 * EDGE) * cell,
-      areaH: Math.min(BIG_MAX_H, rows - NAV_ROWS - EDGE) * cell,
+      areaH: Math.min(BIG_MAX_H, rows - THUMBS.BIG_TOP - EDGE) * cell * THUMBS.BIG_SIZE,
       areaBottom: (pageRows - EDGE) * cell,
     };
     newPlaces = null;
@@ -163,7 +167,7 @@ const THUMBS = {
   // keeping the format, centred on the thumbnail, inside the area, top-left corner on a grid line
   function bigRect(it, maxH) {
     const { cell, areaX, areaY, areaW, areaBottom } = grid;
-    let bw = areaW, bh = areaW / it.format;
+    let bw = areaW * THUMBS.BIG_SIZE, bh = bw / it.format;
     if (bh > maxH) { bh = maxH; bw = maxH * it.format; }
     const cx = it.base.x + it.base.w / 2, cy = it.base.y + it.base.h / 2;
     let bx = Math.round((cx - bw / 2) / cell) * cell;
@@ -194,7 +198,7 @@ const THUMBS = {
     while (true) {
       it.big = bigRect(it, h);
       const plan = assign(it, home);
-      if (plan.allPlaced || h <= 2 * cell) return;
+      if (plan.allPlaced || h - cell < Math.max(2 * cell, grid.areaH * THUMBS.BIG_MIN)) return;
       h -= cell;
     }
   }
@@ -276,11 +280,12 @@ const THUMBS = {
       newPlaces = { for: bigIt, offsets: plan.offsets, lost: plan.lost };
       return plan.offsets;
     }
-    // (if that leaves one without a spot: from their usual spots instead - fitBig() made sure that fits)
-    const offsets = plan.allPlaced ? plan.offsets
-      : assign(bigIt, (o) => [o.base.x / cell, o.base.y / cell], true).offsets;
-    newPlaces = { for: bigIt, offsets };
-    return offsets;
+    // (if that leaves one without a spot: from their usual spots instead)
+    // still not everyone: the rest fade out
+    const best = plan.allPlaced ? plan
+      : assign(bigIt, (o) => [o.base.x / cell, o.base.y / cell], true);
+    newPlaces = { for: bigIt, offsets: best.offsets, lost: best.lost };
+    return best.offsets;
   }
 
   // hands out the free spots around bigIt. from(it) = where it starts, in cells.
@@ -409,8 +414,8 @@ const THUMBS = {
       it.lit += (lit - it.lit) * step(THUMBS.EXPOSE, dt);
       if (Math.abs(lit - it.lit) < 0.002) it.lit = lit;
 
-      // no free spot next to the clicked picture: fade out
-      const hide = pinned && newPlaces && newPlaces.for === pinned && newPlaces.lost && newPlaces.lost.has(it) ? 1 : 0;
+      // no free spot next to the big picture: fade out
+      const hide = active && newPlaces && newPlaces.for === active && newPlaces.lost.has(it) ? 1 : 0;
       it.hide += (hide - it.hide) * step(THUMBS.EXPOSE, dt);
       if (Math.abs(hide - it.hide) < 0.002) it.hide = hide;
     }
@@ -419,7 +424,7 @@ const THUMBS = {
     for (const it of items) {
       const r = rectOf(it);
       const s = it.el.style;
-      s.pointerEvents = it.out ? 'none' : '';   // exposed by the filter: no hover, no click
+      s.pointerEvents = it.out || it.hide > 0 ? 'none' : '';   // exposed by the filter / faded out: no hover, no click
       s.left = r.x + 'px';
       s.top = r.y + 'px';
       s.width = r.w + 'px';
@@ -493,16 +498,13 @@ const THUMBS = {
   });
 
   // ---------- 6. FILTERS ----------
-  // Like the nav: black boxes slide under the chosen words (css "FILTERS"). Several can be chosen:
-  //   SKETCHES / COLLAGES / EXPERIMENTS / PHOTOGRAPHY: pictures of ANY of the chosen ones
-  //   B&W / COLOUR: narrows that down (SKETCHES + B&W = the black and white sketches)
-  // All other pictures get EXPOSED (the same light as around a clicked picture).
-  // ALL (or switching the last one off, or choosing every one): nothing is exposed.
+  // Like the nav: a black box slides under the chosen word (css "FILTERS"). Only one at a time.
+  // All pictures without that word in their data-tags get EXPOSED (the same light as around a clicked picture).
+  // ALL (or clicking the chosen one again): nothing is exposed.
   // NARROW SCREENS: the word FILTERS opens / closes the options (upwards); it has a box
   // while they are open, and while anything but ALL is chosen.
   const bar = document.querySelector('.filters');
   if (bar) {
-    const TONES = ['bw', 'colour'];
     const OPEN_TIME = 700, CLOSE_TIME = 300;       // ms - css "opening" (0.4s + the delays) / "closing"
     const narrow = matchMedia('(max-width: 899.98px)');
     const title = bar.querySelector('.filters-title');
@@ -541,7 +543,7 @@ const THUMBS = {
       title.classList.toggle('active', on);
     }
 
-    // every chosen word has its own box: boxes of words that were switched off slide to the new one
+    // the box slides from the word that was chosen before to the new one
     function moveBoxes() {
       const off = [...boxes.keys()].filter((b) => !chosen.has(b));
       const on = [...chosen].filter((b) => !boxes.has(b));
@@ -600,22 +602,12 @@ const THUMBS = {
     }
 
     function choose(b) {
-      if (b === all) { chosen.clear(); chosen.add(all); }
-      else {
-        chosen.delete(all);
-        if (!chosen.delete(b)) chosen.add(b);
-        // none left, or every single one chosen: that's ALL
-        if (!chosen.size || chosen.size === options.length - 1) { chosen.clear(); chosen.add(all); }
-      }
+      const next = chosen.has(b) ? all : b;        // the chosen one again: back to ALL
+      chosen.clear();
+      chosen.add(next);
       mark();
       moveBoxes();
-      const words = [...chosen].map((o) => o.dataset.filter);
-      const kinds = words.filter((w) => w !== 'all' && !TONES.includes(w));
-      const tones = words.filter((w) => TONES.includes(w));
-      items.forEach((it) => {
-        const fits = (group) => !group.length || group.some((w) => it.tags.includes(w));
-        it.out = !(fits(kinds) && fits(tones));
-      });
+      items.forEach((it) => (it.out = next !== all && !it.tags.includes(next.dataset.filter)));
       hovered = null;
     }
 

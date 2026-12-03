@@ -15,6 +15,32 @@ window.PAGE_SLIDE = {
 };
 sessionStorage.removeItem('pageSlideFrom');
 
+// THE TRAIL: the pages visited so far (in this tab), the one you're on is the last.
+// PREVIOUS (js/project-nav.js) goes back along it: it takes the last page off and opens the one before.
+window.PAGE_TRAIL = (() => {
+  const here = location.pathname.split('/').pop() || 'index.html';
+  const read = () => {
+    try { return JSON.parse(sessionStorage.getItem('pageTrail')) || []; } catch { return []; }
+  };
+  const write = (trail) => sessionStorage.setItem('pageTrail', JSON.stringify(trail.slice(-50)));
+  // add this page (the browser's own back button: take the last one off instead)
+  function arrive(back) {
+    const trail = read();
+    if (trail[trail.length - 1] === here) return;                     // reload, or PREVIOUS
+    if (back && trail[trail.length - 2] === here) trail.pop();
+    else trail.push(here);
+    write(trail);
+  }
+  const visit = performance.getEntriesByType('navigation')[0];
+  arrive(!!visit && visit.type === 'back_forward');
+  addEventListener('pageshow', (e) => { if (e.persisted) arrive(true); });
+  return {
+    // the page before this one (undefined = this is the first)
+    previous() { const trail = read(); return trail[trail.length - 2]; },
+    stepBack() { write(read().slice(0, -1)); },
+  };
+})();
+
 if (PAGE_SLIDE.native) {
   // the browser is about to show the new page: tell it which way to slide
   // EVERY page change flickers (HOME / ABOUT, the dropdown, PREVIOUS / NEXT, the pictures on home,

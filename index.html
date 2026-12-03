@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cxymwo</title>
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=9">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
   <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
-  <script src="js/nav.js" defer></script>
+  <script src="js/nav.js?v=4" defer></script>
   <script src="js/cursor.js" defer></script> <!-- black square cursor -->
   <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
-  <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
+  <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
   <style>
     /* The page never scrolls - we only listen to the mouse wheel.
        (The boxes still sit on an invisible grid of --cell sized cells.) */
@@ -61,6 +61,26 @@
       pointer-events: none;
       opacity: 0;
     }
+    /* SCROLL HINT: bottom centre, only on the very first visit (script: "SCROLL HINT").
+       Glitches in and out like the nav titles (the letters scramble by themselves, js/title-glitch.js) */
+    .scroll-hint {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 15px;                /* like the nav from the top */
+      z-index: 9;
+      padding: 2px 0;
+      font-family: Helvetica, sans-serif;
+      font-size: 13px;
+      line-height: 15px;
+      text-align: center;
+      color: white;
+      mix-blend-mode: difference;  /* readable on pictures too, like the nav */
+      pointer-events: none;
+    }
+    .scroll-hint.in  { animation: title-glitch-in 0.5s steps(1) both; }
+    .scroll-hint.out { animation: title-glitch-out 0.4s steps(1) both; }
+
     /* small screen (straight path): above the preview, left-aligned */
     .preview-caption.above {
       text-align: left;
@@ -194,7 +214,7 @@
 
     // WIGGLE: while you scroll, the beginning of the path (the upright line of the L)
     // sways from side to side - stronger at the top, calm at the corner.
-    const WIGGLE = 0.5;          // how far the boxes sway, in grid cells (0 = off)
+    const WIGGLE = 0.2;          // how far the boxes sway, in grid cells (0 = off)
     const WIGGLE_PACE = 0.008;   // how fast they sway (higher = more nervous)
     const WIGGLE_KICK = 2;       // how quickly a little scrolling already gives the full sway
 
@@ -929,6 +949,37 @@
         if (image) await imageLoaded[image.src]; // wait for its picture
         box.el.classList.add('shown');
       }
+      scrollHint();
+    }
+
+    // 6. SCROLL HINT: says SCROLL once everything has appeared, until you scroll.
+    //    Only the first time someone opens the website (remembered in their browser, localStorage).
+    //    To see it again: open index.html?hint
+    const HINT_WORD = { en: 'SCROLL', de: 'SCROLLEN' };
+    const HINT_REPEAT = 3000;   // ms: it glitches again this often
+    function scrollHint() {
+      const always = new URLSearchParams(location.search).has('hint');
+      if ((localStorage.getItem('scrollHintSeen') && !always) || target !== MIN) return;
+      localStorage.setItem('scrollHintSeen', '1');
+      const hint = document.createElement('div');
+      hint.className = 'scroll-hint';
+      document.body.appendChild(hint);
+      const word = () => (hint.textContent = HINT_WORD[document.documentElement.dataset.lang === 'de' ? 'de' : 'en']);
+      const glitchIn = () => {
+        hint.classList.remove('in');
+        word();
+        hint.offsetWidth;        // restart the animation
+        hint.classList.add('in');
+      };
+      glitchIn();
+      const repeat = setInterval(glitchIn, HINT_REPEAT);
+      const watch = setInterval(() => {
+        if (target === MIN) return;    // not scrolled yet
+        clearInterval(watch);
+        clearInterval(repeat);
+        hint.classList.replace('in', 'out');
+        setTimeout(() => hint.remove(), 400);
+      }, 50);
     }
     // start after the first frame, when every box knows which frame it shows
     requestAnimationFrame(revealBoxes);

@@ -300,7 +300,7 @@ const CLOSE_TIME = 650; // ms the dropdown takes to close - keep the same as the
 
 const navBox = (() => {
   const nav = document.querySelector('.nav');
-  if (!nav) return { to() {}, home() {}, isLeaving: () => false };
+  if (!nav) return { to() {}, home() {}, leave() {}, isLeaving: () => false };
 
   const box = document.createElement('span');
   box.className = 'nav-box';
@@ -361,7 +361,12 @@ const navBox = (() => {
       // closes it with its animation (see "Click anywhere else" in the dropdown code)
       // and the box slides back here.
       if (link.classList.contains('active')) return;
+      leave(link);
+    });
+  });
 
+  // (also used by PREVIOUS / NEXT, js/project-nav.js: wait = at least this many ms before the page changes)
+  function leave(link, wait = 0) {
       leaving = true;
       // on a project page: turn the title back into INDEX first (see the dropdown code),
       // so the next page doesn't jump. It tells us how far the clicked title will move.
@@ -371,9 +376,8 @@ const navBox = (() => {
       // if the dropdown is open, let it finish closing before the page changes
       const dropdownOpen = document.querySelector('.dropdown[open]');
       const delay = dropdownOpen ? Math.max(SLIDE_TIME, CLOSE_TIME) : SLIDE_TIME;
-      setTimeout(() => (location.href = link.href), delay);
-    });
-  });
+      setTimeout(() => (location.href = link.href), Math.max(delay, wait));
+  }
 
   home(true);
   addEventListener('resize', () => home(true));
@@ -386,7 +390,10 @@ const navBox = (() => {
   const api = {
     to,
     home,
+    leave,
+    toProject: null,   // filled in by the dropdown code below
     isLeaving: () => leaving,
+    setLeaving: () => (leaving = true),
     beforeLeave: null, // filled in by the dropdown code below
   };
   return api;
@@ -515,6 +522,32 @@ if (dropdown) {
     }
     newTitle.textContent = title;
   }
+
+  // PREVIOUS / NEXT from a page without a project title (ABOUT) to a project: the title swaps in
+  // for PROJECTS and the box slides there, like choosing it in the dropdown. Then the page opens.
+  const SWAP_TIME = 800; // ms - css ".swap-old / .swap-new" (0.5s + 0.3s delay)
+  navBox.toProject = (link, wait = 0) => {
+    busy = true;
+    navBox.setLeaving();
+    summary.style.transition = 'none';
+    summary.style.width = getComputedStyle(summary).width;
+    summary.offsetWidth;
+    summary.style.transition = '';
+    document.documentElement.classList.remove('arrived');   // so the swap plays
+    dropdown.classList.add('picked');
+    prepareTitle(link.textContent);
+    summary.classList.add('active');
+    const word = summary.querySelector('.swap-new');
+    setTimeout(() => {
+      fitBoxTo(word);
+      navBox.to(summary, widthOf(word));
+    }, 300);
+    setTimeout(() => {
+      sessionStorage.setItem('navArrived', '1');
+      sessionStorage.setItem('pageSlideFrom', 'any'); // the new page flickers in
+      location.href = link.href;
+    }, Math.max(SWAP_TIME, wait));
+  };
 
   // Click on a project
   list.querySelectorAll('a').forEach((link) => {

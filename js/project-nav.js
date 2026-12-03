@@ -1,12 +1,13 @@
-// PREVIOUS / NEXT PROJECT (on every project page, loaded after js/nav.js)
-// In the first column (left) the cursor turns into "PREVIOUS", in the last column (right)
-// into "NEXT" (on phones / tablets: a swipe, see SWIPE). A click opens that project with the same FLICKER as HOME <-> ABOUT:
+// PREVIOUS / NEXT (on every project page and ABOUT, loaded after js/nav.js)
+//   PREVIOUS (left edge):  the page you visited before this one (PAGE_TRAIL in js/page-slide.js)
+//   NEXT     (right edge): the next page in THE ORDER below
+// At the edges the cursor turns into these words (on phones / tablets: a swipe, see SWIPE). A click opens that page with the same FLICKER as HOME <-> ABOUT:
 // the old project flickers out, the new one flickers in.
 //   Normally the browser does the animation itself (css "PROJECT TO PROJECT", js/page-slide.js).
 //   Backup for file:// and older browsers: the code at the bottom of this file.
 
 (() => {
-  // THE ORDER: the same as the dropdown. After the last one comes the first again.
+  // THE ORDER: the same as the dropdown, then ABOUT. After the last one comes the first again.
   const PROJECTS = [
     // 2026
     'nevereatsoggywaffles.html',
@@ -22,7 +23,9 @@
     'nokia3410.html',
     // 2023-2026
     'experimental.html',
+    'about.html',
   ];
+  const EDGE_SHARE = 1 / 3; // how wide the PREVIOUS / NEXT areas are: share of the first / last column (1 = the whole column)
   const LABELS = {
     prev: { en: 'PREVIOUS', de: 'ZURÜCK' },
     next: { en: 'NEXT', de: 'WEITER' },
@@ -33,10 +36,10 @@
   const index = PROJECTS.indexOf(here);
   const PS = window.PAGE_SLIDE || { from: null, native: false };
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (index === -1) return; // not a project page
+  if (index === -1) return; // not one of these pages
 
   const target = (dir) =>
-    PROJECTS[(index + (dir === 'next' ? 1 : -1) + PROJECTS.length) % PROJECTS.length];
+    dir === 'next' ? PROJECTS[(index + 1) % PROJECTS.length] : window.PAGE_TRAIL && PAGE_TRAIL.previous();
 
   // ---------- THE CURSOR LABEL ----------
   // only with a mouse (not on touch screens)
@@ -46,7 +49,7 @@
     document.body.appendChild(label);
     let zone = null;
 
-    // which zone is the mouse in? first or last of the 6 columns (like the gallery grid)
+    // which zone is the mouse in? part of the first or last of the 6 columns (like the gallery grid)
     function zoneAt(e) {
       // not over things you can click anyway (nav, language, size slider, links ...)
       if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .grid-gallery > *, a, button, input')) return null;
@@ -55,8 +58,9 @@
       if (document.body.classList.contains('picture-pinned')) return null;
       const W = document.documentElement.clientWidth;
       const column = (W - 2 * 10 - 5 * 10) / 6 + 10; // first column incl. the 10px page edge
-      if (e.clientX < column) return 'prev';
-      if (e.clientX > W - column) return 'next';
+      const area = column * EDGE_SHARE;
+      if (e.clientX < area) return target('prev') ? 'prev' : null;   // (no page visited before: nothing)
+      if (e.clientX > W - area) return 'next';
       return null;
     }
 
@@ -162,28 +166,47 @@
   addEventListener('touchcancel', () => (swipe = null), { passive: true });
 
   // ---------- GOING THERE ----------
+  // the nav reacts too:
+  //   project -> project:     the title glitches into the next one
+  //   project -> ABOUT / HOME: the title turns back into PROJECTS, the box slides to ABOUT / HOME
+  //   ABOUT -> project:       the title swaps in for PROJECTS, the box slides there
+  let going = false;
+  addEventListener('pageshow', (e) => { if (e.persisted) going = false; });
   function go(dir) {
-    // the new page knows which way to come in (js/page-slide.js),
-    // and its nav title is already in place (no PROJECTS -> title push)
-    sessionStorage.setItem('pageSlideFrom', dir);
-    sessionStorage.setItem('navArrived', '1');
-    const url = target(dir);
-    // the title in the nav glitches out (css "TITLE GLITCH ON PREVIOUS / NEXT"),
-    // the new page's title glitches in (see the end of this file)
-    if (!calm) document.documentElement.classList.add('title-leave');
+    const page = target(dir);
+    if (!page || going) return;
+    going = true;
+    if (dir === 'prev') window.PAGE_TRAIL.stepBack();
     // click sound 'next' or 'previous' (SOUNDS in js/glitch-sound.js) - the page waits until it has played
     const sound = window.glitchSound;
     const soundName = dir === 'next' ? 'next' : 'previous';
     if (sound) sound.confirm(soundName);
     const wait = sound ? sound.lengthOf(soundName) : 0;
+
+    // to HOME / ABOUT: the same as clicking it in the nav
+    const title = document.querySelector(`.nav > a[href="${page}"]`);
+    if (title) return navBox.leave(title, wait);
+
+    // from ABOUT to a project
+    const project = document.querySelector(`.dropdown-list a[href="${page}"]`);
+    if (project && !document.querySelector('.nav .swap-new')) return navBox.toProject(project, wait);
+
+    // from project to project:
+    // the new page knows which way to come in (js/page-slide.js),
+    // and its nav title is already in place (no PROJECTS -> title push)
+    sessionStorage.setItem('pageSlideFrom', dir);
+    sessionStorage.setItem('navArrived', '1');
+    // the title in the nav glitches out (css "TITLE GLITCH ON PREVIOUS / NEXT"),
+    // the new page's title glitches in (see the end of this file)
+    if (!calm) document.documentElement.classList.add('title-leave');
     if (PS.native || calm) {
       // the browser flickers by itself (css "PROJECT TO PROJECT")
-      setTimeout(() => (location.href = url), wait);
+      setTimeout(() => (location.href = page), wait);
       return;
     }
     // backup: the old page flickers out, then the new one is opened
     flicker('out');
-    setTimeout(() => (location.href = url), Math.max(wait, FLICKER_TIME / 2));
+    setTimeout(() => (location.href = page), Math.max(wait, FLICKER_TIME / 2));
   }
 
   // ---------- BACKUP FLICKER (file://, older browsers) ----------

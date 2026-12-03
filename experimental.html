@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>?#@!+/</title>
-    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/style.css?v=9">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
-    <script src="js/nav.js" defer></script>
+    <script src="js/nav.js?v=4" defer></script>
     <script src="js/cursor.js" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
-    <script src="js/grid-gallery.js?v=8" defer></script> <!-- images placed on the grid -->
-    <script src="js/project-nav.js?v=3" defer></script> <!-- previous / next project -->
-    <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
+    <script src="js/grid-gallery.js?v=12" defer></script> <!-- images placed on the grid -->
+    <script src="js/project-nav.js?v=4" defer></script> <!-- previous / next project -->
+    <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
 </head>
 <body class="grid-page thumbs-page"> <!-- 50 x 50px pink grid, see "grid-page" in style.css -->
 
@@ -139,7 +139,7 @@
 
   <!-- FILTERS: one row at the bottom, look and behave like the nav (css "FILTERS", js/grid-gallery.js).
        Narrow screens: only the word FILTERS, the options open upwards.
-       data-filter = the word in the pictures' data-tags. Several can be chosen; ALL = nothing exposed. -->
+       data-filter = the word in the pictures' data-tags. One at a time; ALL = nothing exposed. -->
   <div class="filters">
     <button type="button" class="filters-title" aria-expanded="false" data-de="FILTER">FILTERS</button>
     <div class="filters-list">

@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FANFARE</title>
-    <link rel="stylesheet" href="css/style.css?v=6">
+    <link rel="stylesheet" href="css/style.css?v=9">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
-    <script src="js/nav.js" defer></script>
+    <script src="js/nav.js?v=4" defer></script>
     <script src="js/cursor.js" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
-    <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
-    <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
+    <script src="js/project-nav.js?v=4" defer></script> <!-- previous / next project -->
+    <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
     <script src="js/lazy-video.js" defer></script> <!-- videos only load / play when on screen -->
 </head>
 <body>
@@ -72,33 +72,26 @@
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <!-- (all videos have "muted": no sound) -->
   <div class="gallery rows">
-    <!-- PAIR: the animation and the poster next to each other, same height, nothing cropped
-         (css "PAIR"). --r = width / height of each one -->
-    <div class="pair">
-      <video style="--r: 0.5625" src="rightdata/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <img style="--r: 0.7073" src="rightdata/fanfareprojectpage.webp" alt="Fanfare - Masterabschlusskonzerte poster">
+    <!-- the poster, alone in its row -->
+    <img class="single" src="rightdata/fanfareprojectpage.webp" alt="Fanfare - Masterabschlusskonzerte poster">
+
+    <!-- PAIRS: an experiment and a colour version next to each other, same height, nothing cropped
+         (css "PAIR"). --r = width / height of each one, --r-sum = both added up -->
+    <div class="pair" style="--r-sum: 1.074">
+      <video style="--r: 0.5625" src="rightdata/Ex3_Barengo_Marino_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video style="--r: 0.5115" src="rightdata/Barengo_Marino_UEBA_12.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+    </div>
+    <div class="pair" style="--r-sum: 1.074">
+      <video style="--r: 0.5115" src="rightdata/Barengo_Marino_UEBA_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video style="--r: 0.5625" src="rightdata/Ex3_Barengo_Marino_02.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+    </div>
+    <div class="pair" style="--r-sum: 1.074">
+      <video style="--r: 0.5625" src="rightdata/Ex3_Barengo_Marino_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <video style="--r: 0.5115" src="rightdata/Barengo_Marino_UEBA_15.mp4" muted loop playsinline preload="metadata" data-lazy></video>
     </div>
 
-    <!-- three next to each other: 2 + 2 + 2 columns -->
-    <video class="third" src="rightdata/Ex3_Barengo_Marino_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-    <video class="third" src="rightdata/Ex3_Barengo_Marino_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-    <video class="third" src="rightdata/Ex3_Barengo_Marino_02.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-
-    <!-- the colour versions: 3 x 4 on columns 2-5 (like "single"), 10px apart -->
-    <div class="single video-grid">
-      <video src="rightdata/Barengo_Marino_UEBA_01.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_04.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_12.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_15.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_08.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_14.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_16.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="data/Barengo_Marino_UEBA_10.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_07.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-      <video src="rightdata/Barengo_Marino_UEBA_17.mp4" muted loop playsinline preload="metadata" data-lazy></video>
-    </div>
+    <!-- the gold animation, alone at the very bottom -->
+    <video class="single" src="rightdata/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" muted loop playsinline preload="metadata" data-lazy></video>
   </div>
 
   <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
