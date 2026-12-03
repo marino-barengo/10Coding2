@@ -430,15 +430,28 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* THUMBNAILS PAGE (<body class="thumbs-page">, the ?#@!+/ page): one screen, no scrolling.
    The thumbnails fill the screen; js/grid-gallery.js moves, grows and exposes them. */
-html:has(body.thumbs-page){
-    overflow: hidden;
-}
-.thumbs-page{
-    height: 100vh;
-}
+/* (phones and small screens scroll instead - keep 900px the same as SCROLL_BELOW in js/grid-gallery.js) */
 .thumbs-page .grid-gallery{
-    position: fixed;
-    inset: 0;                       /* same corner as the grid, so the boxes sit on its lines */
+    position: relative;             /* scrolls with the page; js/grid-gallery.js sets its height */
+    z-index: 0;                     /* below the nav */
+}
+@media (min-width: 900px){
+    html:has(body.thumbs-page){
+        overflow: hidden;
+    }
+    .thumbs-page{
+        height: 100vh;
+    }
+    .thumbs-page .grid-gallery{
+        position: fixed;
+        inset: 0;                   /* same corner as the grid, so the boxes sit on its lines */
+    }
+}
+/* small screens: while a picture is tapped big the page stays where it is */
+@media (max-width: 899.98px){
+    html:has(body.picture-pinned){
+        overflow: hidden;
+    }
 }
 .thumbs-page .grid-gallery > *{
     /* --lit = how exposed (blown out) a thumbnail is while another one is hovered (0 to 1),
@@ -452,22 +465,6 @@ html:has(body.thumbs-page){
     -webkit-user-drag: none;
     opacity: 0;                     /* invisible until it's its turn (LOADING in js/grid-gallery.js) */
     pointer-events: none;
-}
-/* PHONE: the thumbnails don't fit on one screen, so the page scrolls (js/grid-gallery.js sets the length).
-   While a picture is tapped big the page stays where it is. */
-html.thumbs-scroll:has(body.thumbs-page){
-    overflow: hidden auto;
-}
-html.thumbs-scroll:has(body.picture-pinned){
-    overflow: hidden;
-}
-.thumbs-scroll .thumbs-page{
-    height: auto;
-}
-.thumbs-scroll .thumbs-page .grid-gallery{
-    position: relative;             /* scrolls with the page */
-    inset: auto;
-    z-index: 0;                     /* below the nav */
 }
 /* LOADING: each thumbnail flickers in when it's its turn (same flicker as the boxes on home) */
 @keyframes thumb-in{
@@ -743,6 +740,9 @@ html{
    the collaborators (later) in the 2nd. Same type as the project text (13px). */
 .project-footer{
     display: grid;
+    box-sizing: border-box;     /* the 100px include the padding */
+    min-height: 100px;          /* at least 100px tall, on desktop and phone */
+    align-content: end;         /* the text stays at the bottom, 15px from the edge */
     grid-template-columns: repeat(6, 1fr);
     column-gap: 10px;
     padding: 0 10px 15px;       /* 15px from the bottom edge, like the nav from the top */

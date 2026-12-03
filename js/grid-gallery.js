@@ -17,7 +17,7 @@
 //   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
 // CLICK: the picture grows to its biggest size in the middle of the screen (see PIN_... below) and
-//   STAYS big until you click outside it (or press Escape). Thumbnails without a free spot fade out meanwhile.
+//   STAYS big until you click again - anywhere, also on the picture itself (or press Escape). Thumbnails without a free spot fade out meanwhile.
 //   Mouse off: it shrinks back, the others fly back to their usual spots, the light goes back to normal.
 
 const THUMBS = {
@@ -80,6 +80,7 @@ const THUMBS = {
   }
   let hovered = null;
   let pinned = null;     // the clicked picture
+  let closing = null;    // the picture that was just closed (until it's small or the mouse has left it)
   let grid = null;       // the spots thumbnails can sit on (worked out in layout())
   let newPlaces = null;  // { for: the big picture, offsets: Map } - see findNewPlaces()
 
@@ -106,11 +107,10 @@ const THUMBS = {
     const perRow = Math.max(1, Math.floor((room - WIDTH) / STEP) + 1);
     const rowCount = Math.ceil(items.length / perRow);
     const usedRows = (rowCount - 1) * STEP + Math.ceil(MAX_H);
-    // PHONE: they don't all fit -> the page gets as long as it needs to be, and scrolls (css "thumbs-scroll")
+    // PHONE: they don't all fit -> the page gets as long as it needs to be, and scrolls (css "THUMBNAILS PAGE")
     const scrolls = W < THUMBS.SCROLL_BELOW && NAV_ROWS + usedRows + EDGE > rows;
     const pageRows = scrolls ? NAV_ROWS + usedRows + THUMBS.SCROLL_END : rows;
-    document.documentElement.classList.toggle('thumbs-scroll', scrolls);
-    box.style.height = scrolls ? pageRows * cell + 'px' : '';
+    box.style.height = W < THUMBS.SCROLL_BELOW ? pageRows * cell + 'px' : '';
     // centred on the screen (by whole cells, so it stays on the grid), below the nav
     const firstRow = Math.max(NAV_ROWS, Math.floor((rows - usedRows) / 2));
 
@@ -135,13 +135,16 @@ const THUMBS = {
       const row = Math.floor(i / perRow);
       const inRow = Math.min(perRow, items.length - row * perRow);   // the last row can be shorter
       const used = (inRow - 1) * STEP + WIDTH;
-      const shift = EDGE + Math.floor((room - used) / 2);           // centred, by whole cells only
+      const shift = W < THUMBS.SCROLL_BELOW
+        ? (W / cell - used) / 2                                      // phone: exactly centred on the screen
+        : EDGE + Math.floor((room - used) / 2);                      // centred, by whole cells only
 
       // thumbnail: 1 cell wide, at most 1.5 cells tall (then narrower)
       let w = WIDTH, h = WIDTH / it.format;
       if (h > MAX_H) { h = MAX_H; w = MAX_H * it.format; }
       it.base = {
-        x: (shift + (i % perRow) * STEP) * cell,
+        // (phone: a very tall picture is narrower than its cell - in the middle of it)
+        x: (shift + (i % perRow) * STEP + (W < THUMBS.SCROLL_BELOW ? (WIDTH - w) / 2 : 0)) * cell,
         y: (firstRow + row * STEP) * cell,
         w: w * cell,
         h: h * cell,
@@ -173,7 +176,7 @@ const THUMBS = {
     const padX = W < 900 ? THUMBS.PIN_PAD_PHONE : wide ? THUMBS.PIN_PAD_WIDE : THUMBS.PIN_PAD;
     const h = Math.min(H - 2 * THUMBS.PIN_PAD, (W - 2 * padX) / it.format);
     const w = h * it.format;
-    const top = document.documentElement.classList.contains('thumbs-scroll') ? scrollY : 0;   // the part you see
+    const top = W < THUMBS.SCROLL_BELOW ? scrollY : 0;   // the part you see
     return { x: (W - w) / 2, y: top + (H - h) / 2, w, h };
   }
 
@@ -431,18 +434,22 @@ const THUMBS = {
   };
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;   // fingers scroll and tap, they don't hover
-    if (pinned) return;   // a clicked picture stays until you click outside it
-    const it = itemAt(e);
+    if (pinned) return;   // a clicked picture stays until the next click
+    let it = itemAt(e);
+    // just closed with a click on the picture: it shrinks all the way, even though the mouse is still on it
+    if (it && it === closing && it.g > 0) it = null;
+    else closing = null;
     // a new one, only while it's still small (so a grown picture doesn't jump in size)
     if (it && it !== hovered && it.g === 0) fitBig(it);
     hovered = it;
   });
   document.documentElement.addEventListener('pointerleave', () => (hovered = null));
 
-  // ---------- 5. CLICK: stays big until a click outside ----------
+  // ---------- 5. CLICK: stays big until the next click ----------
   const sound = (name) => window.glitchSound && glitchSound.confirm(name);   // js/glitch-sound.js
   function unpin(quiet) {
     if (!quiet) sound('imageClose');
+    closing = pinned;
     pinned = null;
     document.body.classList.remove('picture-pinned');
     hovered = null;
@@ -451,8 +458,8 @@ const THUMBS = {
   addEventListener('click', (e) => {
     const it = itemAt(e);
     if (pinned) {
-      // outside: everything flies back (a button there makes its own sound)
-      if (it !== pinned) unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle'));
+      // anywhere: everything flies back (a button there makes its own sound)
+      unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle'));
       return;
     }
     if (!it) return;
