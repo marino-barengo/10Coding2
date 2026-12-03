@@ -549,6 +549,19 @@ html{
     object-fit: contain;
 }
 
+/* "whole" + a thin stripe at the RIGHT edge of the video itself (e.g. the grey line in Cancerous):
+   <div class="image-1 whole trim-right" style="--ratio: 0.5625; --trim: 1.4%">
+   --ratio = width / height of the video, --trim = how much of its width is cut off on the right.
+   The video box gets exactly the video's proportions, so the cut lands on the video's edge */
+.image-1.whole.trim-right video{
+    width: min(100vw, 100vh * var(--ratio));
+    height: min(100vh, 100vw / var(--ratio));
+    margin: 0 auto;
+    object-fit: fill;
+    clip-path: inset(0 var(--trim) 0 0);
+    transform: translateX(calc(var(--trim) / 2));   /* what is left stays centred */
+}
+
 /* first image / video rotated, still filling the whole screen:
    <div class="image-1 turned" style="--turn: 180deg"> */
 .image-1.turned img,
@@ -846,6 +859,30 @@ html{
 }
 .gallery .placeholder{
     aspect-ratio: 3 / 2;
+}
+
+/* PAIR: two pictures next to each other in the SAME height, 10px apart, nothing cropped.
+   Each gets its proportions as --r (width / height), e.g. <img style="--r: 0.7073" ...>.
+   Together they fill the width - unless that would make them taller than the screen,
+   then they shrink and stay centered. (Made for two pictures; --r-sum = both --r added up) */
+.gallery .pair{
+    --r-sum: 1.2698;                                     /* 0.5625 + 0.7073 */
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    max-width: calc(100vh * var(--r-sum) + 10px);        /* never taller than the screen */
+    justify-self: center;
+}
+.gallery .pair > *{
+    flex: var(--r) 1 0;          /* the width shares follow the proportions = same height */
+    min-width: 0;
+    width: 0;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: var(--r);
+    object-fit: cover;
 }
 
 /* box around the video: hides whatever sticks out */
@@ -1446,5 +1483,15 @@ html.title-arrive .nav .swap-new{
     }
     .video-crop{
         max-height: none;
+    }
+    /* PAIR: also one below the other */
+    .gallery .pair{
+        flex-direction: column;
+        gap: 150px;
+        max-width: none;
+    }
+    .gallery .pair > *{
+        flex: none;
+        width: 100%;
     }
 }

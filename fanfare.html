@@ -44,9 +44,10 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- FIRST VIDEO: full screen, shown complete ("whole"). "muted" = no sound -->
-    <div class="image-1 whole">
-      <video src="rightdata/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" autoplay muted loop playsinline data-lazy></video>
+    <!-- FIRST VIDEO: full screen, fills the whole width (cropped top / bottom if needed). "muted" = no sound
+         (add "whole" to the class to show it complete instead) -->
+    <div class="image-1">
+      <video src="rightdata/fanfareprojectpagefullscreen.mp4" autoplay muted loop playsinline data-lazy></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -71,6 +72,13 @@
          <img class="half" src="data/YOUR-FILE.webp" alt="..."> -->
   <!-- (all videos have "muted": no sound) -->
   <div class="gallery rows">
+    <!-- PAIR: the animation and the poster next to each other, same height, nothing cropped
+         (css "PAIR"). --r = width / height of each one -->
+    <div class="pair">
+      <video style="--r: 0.5625" src="rightdata/MAK26_Barengo_Marino_Animation_Bearbeitet.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <img style="--r: 0.7073" src="rightdata/fanfareprojectpage.webp" alt="Fanfare - Masterabschlusskonzerte poster">
+    </div>
+
     <!-- three next to each other: 2 + 2 + 2 columns -->
     <video class="third" src="rightdata/Ex3_Barengo_Marino_05.mp4" muted loop playsinline preload="metadata" data-lazy></video>
     <video class="third" src="rightdata/Ex3_Barengo_Marino_03.mp4" muted loop playsinline preload="metadata" data-lazy></video>

@@ -8,6 +8,7 @@
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
+    <script src="js/lazy-video.js" defer></script> <!-- videos only load / play when on screen -->
     <script src="js/cursor.js" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
@@ -44,8 +45,8 @@
     </nav>
 
     <!-- FIRST IMAGE / VIDEO: always full screen -->
-    <div class="image-1 whole"> <!-- "whole": the entire video is visible, not cropped -->
-    <video src="rightdata/cancerous_animation.mp4" autoplay muted loop playsinline></video>
+    <div class="image-1 cut-sides" style="--keep: 0.835"> <!-- fills the whole screen. "cut-sides": the black bars left and right in the video file are pushed outside the screen (--keep = share of the width that is picture) -->
+    <video src="rightdata/MarinoBarengo-Cancerous-6.mp4" autoplay muted loop playsinline></video>
     </div>
 
   <!-- PROJECT TEXT: replace the text between <p ...> and </p> with your own
@@ -67,6 +68,16 @@
          full   = the entire width (all 6 columns)
        Rows simply follow the order below. -->
   <div class="gallery rows">
+    <!-- PAIR: the LOVE animation (was the first video) next to the still poster, same height (css "PAIR").
+         --r = width / height of each, --r-sum = both added up.
+         clip-path cuts off the grey line at the video's right edge (it is in the video file itself) -->
+    <div class="pair" style="--r-sum: 1.2686">
+      <video style="--r: 0.5625; clip-path: inset(0 1.8% 0 0)" src="rightdata/cancerous_animation.mp4" muted loop playsinline preload="metadata" data-lazy></video>
+      <img style="--r: 0.7061" src="rightdata/cancerousprojectpage02.webp" alt="Cancerous - LOVE poster">
+    </div>
+    <!-- the newspapers -->
+    <img class="single" src="rightdata/cancerousprojectpage.webp" alt="Cancerous - newspapers">
+
     <img class="full"   src="data/Asset 2.webp" alt="Looooove">
     <img class="single" src="data/cancerous01.webp" alt="Love poster">
     <img class="half"   src="data/cancerous18.webp" alt="Cancerous detail">
