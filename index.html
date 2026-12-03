@@ -6,7 +6,7 @@
   <title>cxymwo</title>
   <link rel="stylesheet" href="css/style.css?v=13">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
-  <script src="js/glitch-sound.js?v=2" defer></script> <!-- glitch noise of the dropdown -->
+  <script src="js/glitch-sound.js?v=3" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js?v=5" defer></script>
   <script src="js/cursor.js?v=2" defer></script> <!-- black square cursor -->
   <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
@@ -197,16 +197,18 @@
     const STRAIGHT_AT = 600;     // screens this narrow or narrower: a straight line down (px) = PHONE
 
     // PHONE (screen STRAIGHT_AT or narrower): one straight line of boxes down the left side.
-    // The big preview sits IN the line: a picture doesn't move to the middle, it SCALES from its
-    // left edge until it fills the screen's width (PHONE_GAP on both sides = centred).
+    // The big preview stands at the very BOTTOM of it, as wide as the screen (PHONE_GAP on both sides).
+    // A thumbnail first goes all the way down there, behind the picture that leaves. Only then it scales up,
+    // from its BOTTOM-LEFT corner: upwards and to the right. And - like on a big screen - a picture
+    // keeps GROWING while it leaves, over the bottom edge.
     // Every left edge stays on the same line, always - also the very tall pictures (limited by the height).
-    // The line goes on below it (the boxes there are pushed down by the picture's height)
-    // and leaves at the bottom edge. (Cells: on a phone the screen is PHONE_COLUMNS wide.)
-    const PHONE_GAP = 10;        // px left of the line / left and right of the big picture / below a very tall one
-    const PHONE_TOP = 1;         // row of the first box
-    const PHONE_ABOVE = 2;       // how many boxes above the big picture
-    const PHONE_PREVIEW_TOP = 124; // px: the big picture starts at least this far down (room for nav + caption)
-    const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen (and leave over its bottom edge) below a picture this wide (width / height)
+    // (Cells: on a phone the screen is PHONE_COLUMNS wide.)
+    const PHONE_GAP = 10;        // px left of the line / left and right of the big picture
+    const PHONE_PREVIEW_TOP = 124; // px: the big picture is never taller than up to here (room for nav + caption)
+    const PHONE_BOTTOM = 2.2;    // rows kept free below the big picture (SOUND / MUTE and EN / DE sit there)
+    const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen above a picture this wide (width / height)
+    const PHONE_SCALE_FROM = 0.5; // when it starts to scale: 0.5 = the first half is for going down, the second for scaling (higher = later)
+    const PHONE_GROW = 1.6;      // how much bigger a picture gets while it leaves (1 = it doesn't grow)
     let phonePreview = null;     // the big preview's spot (phone only)
 
     // (not called "top"/"left": the browser already uses those names)
@@ -266,52 +268,52 @@
       AHEAD = 1;   // the preview is the second-last spot
     }
 
-    // PHONE: boxes come in from above, go down the left, grow from their left edge into the preview,
-    // shrink back into the line below it and leave over the bottom edge
+    const PHONE_OUT = 8;   // rows below the screen where a picture is gone (the phone's own toolbar is see-through)
+    // PHONE: boxes come in from above, go down the left, scale up from their bottom-left corner at the
+    // bottom, and leave over the bottom edge while they keep growing
     function buildPhonePath() {
       const rows = innerHeight / CELL;                              // how many cells fit in the height
       const left = PHONE_GAP / CELL;
+      const bottom = rows - PHONE_BOTTOM;                           // the line the big picture stands on
       const previewW = PHONE_COLUMNS - 2 * left;
-      const previewTop = Math.max(PHONE_TOP + PHONE_ABOVE * L_GAP, PHONE_PREVIEW_TOP / CELL);
-      const first = previewTop - PHONE_ABOVE * L_GAP;
-      const previewH = Math.max(4, rows - previewTop - left);       // tallest a picture may get
+      const previewH = Math.max(4, bottom - PHONE_PREVIEW_TOP / CELL);   // tallest a picture may get
+      const count = Math.ceil((bottom - previewW / PHONE_FLAT) / L_GAP) + 3;
 
       spots.length = 0;
-      spots.push({ col: left, row: Math.min(first - L_GAP, -SMALL_MAX_H), w: 1, h: 1 });   // start: hidden just above the top
-      for (let i = 0; i < PHONE_ABOVE; i++) spots.push({ col: left, row: first + i * L_GAP, w: 1, h: 1 });
-      phonePreview = { col: left, row: previewTop, w: previewW, h: previewH, fromTop: true };   // the big preview (no "centre": its left edge stays on the line)
+      spots.push({ col: left, row: -4, w: 1, h: 1 });               // start: hidden above the top
+      for (let i = 0; i < count; i++) spots.push({ col: left, row: 0, w: 1, h: 1 });   // (their rows: phoneGoal)
+      phonePreview = { col: left, row: bottom - previewH, w: previewW, h: previewH };  // the big preview (no "centre": its left edge stays on the line)
       const at = spots.push(phonePreview) - 1;
-      for (let r = previewTop + previewW / PHONE_FLAT + 1; r <= rows + 2 * L_GAP; r += L_GAP) {
-        spots.push({ col: left, row: r, w: 1, h: 1 });              // the line goes on below it
-      }
-      spots.push({ col: left, row: rows + 3, w: 1, h: 1 });         // end: off the bottom edge
+      spots.push({ col: left, row: rows + PHONE_OUT, w: previewW * PHONE_GROW, h: previewH * PHONE_GROW, fromTop: true });   // end: off the bottom edge, bigger
 
-      L_HEIGHT = PHONE_ABOVE * L_GAP;
-      WIGGLE_SPOTS = PHONE_ABOVE + 1;
+      L_HEIGHT = count * L_GAP;
+      WIGGLE_SPOTS = 1;
       COUNT = spots.length;
-      AHEAD = COUNT - 1 - at;   // the boxes below the preview count too
+      AHEAD = COUNT - 1 - at;
     }
 
-    // PHONE, every frame: where the line below the big picture sits. It's worked out from box to box,
-    // so the gaps always keep the rule (a new box every L_GAP cells, 1 empty cell around the big picture) -
-    // also while a picture grows into the preview and the one before it shrinks back into the line,
-    // and all the way out over the bottom edge.
-    let phoneTops = [];   // row of the picture leaving the preview, then of every box below it
-    function placeBelowPreview() {
-      const at = spots.indexOf(phonePreview);
-      const above = spots[at - 1];
-      const frame = current + AHEAD, a = Math.floor(frame), t = frame - a;
+    // PHONE, every frame: where a box is between its spot ("from") and the next one.
+    // The line above moves on evenly, one box every L_GAP cells.
+    function phoneGoal(from, t, aspect) {
+      const at = spots.length - 2;                                   // the big preview's spot
+      const rows = innerHeight / CELL, bottom = phonePreview.row + phonePreview.h;
+      const smooth = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const leave = smooth(t / PHONE_SCALE_FROM);                    // 1st half: the old picture leaves, the next one follows it down
+      const scale = smooth((t - PHONE_SCALE_FROM) / (1 - PHONE_SCALE_FROM));   // 2nd half: it scales up
+      const a = Math.floor(current + AHEAD);
       const big = (f) => sizeIn(phonePreview, aspectOf(f)).h;
-      const small = (f) => sizeIn(above, aspectOf(f)).h;
-      // the picture growing into the preview (a + 1), the one leaving it (a), the line below
-      const growing = mix(above.row, phonePreview.row, t) + mix(small(a + 1), big(a + 1), t);
-      const leaving = growing + mix(L_GAP - small(a + 1), 1, t);
-      phoneTops = [leaving];
-      let row = leaving + mix(big(a), small(a), t) + mix(1, L_GAP - small(a), t);
-      for (let i = at + 1; i < spots.length; i++, row += L_GAP) {
-        phoneTops.push(row);
-        spots[i].row = i === spots.length - 1 ? Math.max(row, innerHeight / CELL + 3) : row;
+      const leaving = mix(bottom - big(a), rows + PHONE_OUT, leave); // top edge of the picture that leaves
+      const next = spots[Math.min(from + 1, spots.length - 1)];
+      if (from > at) return { ...toPixels(spots[from], next, 0, aspect), y: (rows + PHONE_OUT) * CELL };
+      if (from === at) return { ...toPixels(spots[from], next, leave, aspect), y: leaving * CELL };
+      if (from === at - 1) {
+        // follows the leaving picture until it stands on the bottom line, stays there and scales up
+        const goal = toPixels(spots[from], next, scale, aspect);
+        const gap = mix(L_GAP - sizeIn(spots[0], aspect).h, 1, leave);
+        return { ...goal, y: Math.min(bottom, leaving - gap) * CELL - goal.h };
       }
+      const line = mix(bottom - big(a), bottom - big(a + 1), t) - 2 * L_GAP + t * L_GAP;
+      return { ...toPixels(spots[from], next, t, aspect), y: (line - (at - 2 - from) * L_GAP) * CELL };
     }
     const SMALL_MAX_H = 1.5; // a small box is never taller than this (75px on a wide screen) - very tall pictures get narrower instead
     buildPath();
@@ -765,7 +767,7 @@
     //   big spots: the picture stands on the spot's bottom line (grows upwards and to the right)
     function topIn(spot, size) {
       if (spot.w === 1) return spot.row;
-      if (spot.fromTop) return spot.row;   // phone: grows downwards from its place in the line
+      if (spot.fromTop) return spot.row;
       return spot.row + spot.h - size.h;
     }
 
@@ -811,7 +813,6 @@
       const amount = (current - MIN) / (MAX - MIN);
       thumb.style.top = amount * (bar.clientHeight - thumb.offsetHeight) + 'px';
 
-      if (isPhone()) placeBelowPreview();
 
       boxes.forEach((box, i) => {
         const p = i + current;
@@ -822,10 +823,7 @@
         // From the last spot (off the right) never travel back across the screen
         const next = from === COUNT - 1 ? spots[from] : spots[from + 1];
         const aspect = aspectOf(box.frame); // this box's picture format
-        let goal = toPixels(spots[from], next, t, aspect);
-        // phone, from the big picture on: the line keeps its gaps (placeBelowPreview)
-        const below = isPhone() ? from - spots.indexOf(phonePreview) : -1;
-        if (below >= 0) goal.y = phoneTops[below] * CELL;
+        let goal = isPhone() ? phoneGoal(from, t, aspect) : toPixels(spots[from], next, t, aspect);
 
         // WIGGLE: sway the beginning of the path while scrolling.
         //   reach: 1 at the top of the L, fading to 0 at the corner

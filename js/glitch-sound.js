@@ -143,14 +143,18 @@ window.glitchSound = (() => {
   }
 
   // ========== TYPING ON THE NOKIA PAGE ==========
-  // Every letter sounds like its key on the phone (A B C = key 2, D E F = key 3, ...):
-  // real phone key tones, two pitches at once - one for the key's row, one for its column.
-  //   space = 0 | new line = # | deleting = * | all other signs = 1
-  const KEY_TIME = 0.09;     // seconds one key sounds
-  const KEY_VOLUME = 0.35;   // how loud (compared to the other sounds)
+  // Every key is a short ELECTRIC ZAP: a buzzing tone that drops and stutters, with a crackle of sparks on top.
+  // Every letter has the pitch of its key on the phone (A B C = key 2, D E F = key 3, ... higher key = higher),
+  // and each zap is a little different, so it never sounds like a machine gun.
+  //   space = 0 | new line = # | deleting = * (a lower zap) | all other signs = 1
+  const KEY_TIME = 0.085;    // seconds one zap lasts
+  const KEY_VOLUME = 0.4;    // how loud (compared to the other sounds)
+  const KEY_LOW = 40;       // pitch of key 1 (Hz) ...
+  const KEY_STEP = 1.16;     // ... every next key is this much higher
+  const KEY_STEPS = 9;       // how many tiny steps a zap has (more = finer stutter)
+  const KEY_CUTS = 0.3;      // share of the steps that are silent (0 = smooth, higher = more broken)
+  const KEY_SPARKS = 0.7;    // how loud the crackle is (0 = only the tone)
   const KEYPAD = ['123', '456', '789', '*0#'];
-  const KEY_ROWS = [697, 770, 852, 941];     // Hz
-  const KEY_COLUMNS = [1209, 1336, 1477];    // Hz
   const KEY_LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
 
   function keyFor(char) {
@@ -160,24 +164,56 @@ window.glitchSound = (() => {
     return Object.keys(KEY_LETTERS).find((k) => KEY_LETTERS[k].includes(plain)) || '1';
   }
   function key(k) {
-    const row = KEYPAD.findIndex((keys) => keys.includes(k));
-    if (row < 0 || muted || !setup()) return;
+    const place = KEYPAD.join('').indexOf(k);          // 1 2 3 ... 9 * 0 #
+    if (place < 0 || muted || !setup()) return;
     if (ctx.state === 'suspended') ctx.resume();
-    const now = ctx.currentTime;
-    const gate = ctx.createGain();
-    const loud = VOLUME * KEY_VOLUME;
-    gate.gain.setValueAtTime(0, now);
-    gate.gain.linearRampToValueAtTime(loud, now + 0.004);           // tiny fades: no clicking noise
-    gate.gain.setValueAtTime(loud, now + KEY_TIME - 0.01);
-    gate.gain.linearRampToValueAtTime(0, now + KEY_TIME);
-    gate.connect(ctx.destination);
-    [KEY_ROWS[row], KEY_COLUMNS[KEYPAD[row].indexOf(k)]].forEach((pitch) => {
+    const now = ctx.currentTime, step = KEY_TIME / KEY_STEPS;
+    const pitch = KEY_LOW * KEY_STEP ** (k === '*' ? -3 : place) * (0.97 + Math.random() * 0.06);
+
+    const out = ctx.createGain();
+    out.gain.value = VOLUME * KEY_VOLUME;
+    out.connect(ctx.destination);
+
+    // 1. THE TONE: two slightly detuned saws = the electric buzz, dropping and jumping in hard steps
+    const tone = ctx.createGain();
+    tone.gain.value = 0;
+    const edge = ctx.createBiquadFilter();             // takes the sharpest highs off
+    edge.type = 'lowpass';
+    edge.frequency.value = 5200;
+    tone.connect(edge).connect(out);
+    const saws = [1, 1.013].map((detune) => {
       const osc = ctx.createOscillator();
-      osc.frequency.value = pitch;
-      osc.connect(gate);
+      osc.type = 'sawtooth';
+      osc.connect(tone);
       osc.start(now);
-      osc.stop(now + KEY_TIME + 0.01);
+      osc.stop(now + KEY_TIME + 0.02);
+      return { osc, detune };
     });
+
+    // 2. THE SPARKS: a bit of noise, cut into the same steps
+    const spark = ctx.createBufferSource();
+    spark.buffer = noise;
+    spark.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 3;
+    const sparks = ctx.createGain();
+    sparks.gain.value = 0;
+    spark.connect(filter).connect(sparks).connect(out);
+    spark.start(now, Math.random());
+    spark.stop(now + KEY_TIME + 0.02);
+
+    for (let i = 0; i < KEY_STEPS; i++) {
+      const t = now + i * step, left = 1 - i / KEY_STEPS;
+      const on = i === 0 || Math.random() > KEY_CUTS;  // the first step always sounds: the key feels direct
+      const jump = Math.random() < 0.2 ? 2 : 1;        // now and then it jumps up an octave
+      saws.forEach(({ osc, detune }) => osc.frequency.setValueAtTime(pitch * (0.55 + 0.75 * left) * jump * detune, t));
+      tone.gain.setTargetAtTime(on ? 0.3 * left : 0, t, 0.001);       // (tiny fades: no clicking noise)
+      filter.frequency.setValueAtTime(1800 + Math.random() * 5000, t);
+      sparks.gain.setTargetAtTime(Math.random() > 0.45 ? KEY_SPARKS * left : 0, t, 0.001);
+    }
+    tone.gain.setTargetAtTime(0, now + KEY_TIME, 0.002);
+    sparks.gain.setTargetAtTime(0, now + KEY_TIME, 0.002);
   }
   // "input" (not "keydown"): also works with the keyboards on phones
   document.addEventListener('input', (e) => {
