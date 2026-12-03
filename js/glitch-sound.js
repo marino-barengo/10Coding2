@@ -92,6 +92,7 @@ window.glitchSound = (() => {
     image:    { noise: 0.04, beeps: [990, 1320],      beepTime: 0.05, wave: 'square' },   // the pictures on home, opening one on the ?#@!+/ page
     imageClose: { noise: 0.04, beeps: [1320, 990],    beepTime: 0.05, wave: 'square' },   // closing it again (falling)
     language: { noise: 0.03, beeps: [880],            beepTime: 0.06, wave: 'sine' },     // EN / DE
+    filter:   { noise: 0.03, beeps: [660],            beepTime: 0.06, wave: 'triangle' }, // the filters on the ?#@!+/ page
     next:     { noise: 0.06, beeps: [523, 784],       beepTime: 0.07, wave: 'sawtooth' }, // NEXT (rising)
     previous: { noise: 0.06, beeps: [784, 523],       beepTime: 0.07, wave: 'sawtooth' }, // PREVIOUS (falling)
     soundOn:  { noise: 0.06, beeps: [523, 659, 784],  beepTime: 0.06, wave: 'square' },   // switching SOUND back on

@@ -146,7 +146,7 @@
   addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { swipe = null; return; }           // two fingers = zooming
     if (document.querySelector('.dropdown[open]')) { swipe = null; return; }
-    if (e.target.closest && e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, input')) { swipe = null; return; }
+    if (e.target.closest && e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .filters, input')) { swipe = null; return; }
     const t = e.touches[0];
     swipe = { x: t.clientX, y: t.clientY, time: performance.now() };
   }, { passive: true });

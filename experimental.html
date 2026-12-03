@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>?#@!+/</title>
-    <link rel="stylesheet" href="css/style.css?v=2">
+    <link rel="stylesheet" href="css/style.css?v=5">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js" defer></script>
     <script src="js/cursor.js" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
-    <script src="js/grid-gallery.js?v=3" defer></script> <!-- images placed on the grid -->
-    <script src="js/project-nav.js?v=2" defer></script> <!-- previous / next project -->
+    <script src="js/grid-gallery.js?v=6" defer></script> <!-- images placed on the grid -->
+    <script src="js/project-nav.js?v=3" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
 <body class="grid-page thumbs-page"> <!-- 50 x 50px pink grid, see "grid-page" in style.css -->
@@ -71,70 +71,86 @@
 
   <!-- THUMBNAILS: placed on the 50px grid like the small boxes on home (js/grid-gallery.js),
        in a RANDOM order (new on every reload). Hover one: it grows, pushes the others away, they fly back. -->
+  <!-- data-tags = which FILTERS the picture belongs to (the others expose it): sketches / collages / experiments / photography, then bw or colour -->
   <div class="grid-gallery">
-    <img src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
-    <img src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
-    <img src="data/Entwurf-12.19.webp" alt="?#@!+/ - experiment">
-    <img src="data/drafts08.webp" alt="?#@!+/ - experiment">
-    <img src="data/drafts01.webp" alt="?#@!+/ - hand">
-    <img src="data/Entwurf-06.00.webp" alt="?#@!+/ - experiment">
-    <img src="data/drafts14.webp" alt="?#@!+/ - experiment">
-    <img src="data/drafts03.webp" alt="?#@!+/ - Hand in Hand">
-    <img src="data/drafts12.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
+    <img data-tags="experiments colour" src="data/Entwurf-12.19.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/drafts08.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/drafts01.webp" alt="?#@!+/ - hand">
+    <img data-tags="experiments colour" src="data/Entwurf-06.00.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments bw" src="data/drafts14.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/drafts03.webp" alt="?#@!+/ - Hand in Hand">
+    <img data-tags="experiments colour" src="data/drafts12.webp" alt="?#@!+/ - experiment">
     <!-- experiments from the process of Cancerous -->
-    <img src="data/Entwurf-03.03.webp" alt="?#@!+/ - colourful hand">
-    <img src="data/Vertiefung-04.03.webp" alt="?#@!+/ - LOVE pattern">
-    <img src="data/Entwurf-18.07.webp" alt="?#@!+/ - Zusammen gegen Hass, collage">
-    <img src="data/Entwurf-04.01.webp" alt="?#@!+/ - Hand in Hand, text spiral">
-    <img src="data/Vertiefung-16.00.webp" alt="?#@!+/ - Hören, Sehen, Handeln, collage">
-    <img src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
-    <img src="data/Entwurf-04.02.webp" alt="?#@!+/ - Zusammen geht es leichter">
+    <img data-tags="experiments colour" src="data/Entwurf-03.03.webp" alt="?#@!+/ - colourful hand">
+    <img data-tags="experiments bw" src="data/Vertiefung-04.03.webp" alt="?#@!+/ - LOVE pattern">
+    <img data-tags="collages bw" src="data/Entwurf-18.07.webp" alt="?#@!+/ - Zusammen gegen Hass, collage">
+    <img data-tags="experiments bw" src="data/Entwurf-04.01.webp" alt="?#@!+/ - Hand in Hand, text spiral">
+    <img data-tags="collages bw" src="data/Vertiefung-16.00.webp" alt="?#@!+/ - Hören, Sehen, Handeln, collage">
+    <img data-tags="experiments bw" src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
+    <img data-tags="experiments bw" src="data/Entwurf-04.02.webp" alt="?#@!+/ - Zusammen geht es leichter">
     <!-- more experiments (on home, but on no project page) -->
-    <img src="data/Hands-6.webp" alt="?#@!+/ - hands">
-    <img src="data/Hands-7.webp" alt="?#@!+/ - hands">
-    <img src="data/ToutBouge02.webp" alt="?#@!+/ - experiment">
-    <img src="data/ToutBouge03.webp" alt="?#@!+/ - experiment">
-    <img src="data/ToutBouge04.webp" alt="?#@!+/ - experiment">
-    <img src="data/ToutBouge06.webp" alt="?#@!+/ - experiment">
-    <img src="data/ToutBouge07.webp" alt="?#@!+/ - experiment">
-    <img src="data/Layout35.webp" alt="?#@!+/ - layout">
-    <img src="data/Entwurf1.webp" alt="?#@!+/ - draft">
-    <img src="data/Entwurf2.webp" alt="?#@!+/ - draft">
-    <img src="data/entwurf4.webp" alt="?#@!+/ - draft">
-    <img src="data/Plattencoverback.webp" alt="?#@!+/ - record cover, back">
-    <img src="data/Vinyl Record PSD MockUp.webp" alt="?#@!+/ - record mock-up">
-    <img src="data/FlamingoLily.webp" alt="?#@!+/ - Flamingo Lily">
-    <img src="data/Entwurf-15.00.webp" alt="?#@!+/ - draft">
-    <img src="data/ColorSpotlight_00157.webp" alt="?#@!+/ - Color Spotlight">
-    <img src="data/ColorSpotlight 4_00023.webp" alt="?#@!+/ - Color Spotlight">
-    <img src="data/sketch06-rotated.webp" alt="?#@!+/ - sketch">
-    <img src="data/sketch03.webp" alt="?#@!+/ - sketch">
-    <img src="data/SPers-09-MarinoBarengo.webp" alt="?#@!+/ - experiment">
-    <img src="data/3Dwide.webp" alt="?#@!+/ - 3D">
-    <img src="data/home05.webp" alt="?#@!+/ - drawing">
-    <img src="data/home04.webp" alt="?#@!+/ - drawing">
-    <img src="data/home03.webp" alt="?#@!+/ - drawing">
-    <img src="data/home02.webp" alt="?#@!+/ - drawing">
-    <img src="data/Der Durchschuss liegt2.webp" alt="?#@!+/ - Der Durchschuss liegt">
-    <img src="data/TypozineFinal-2.webp" alt="?#@!+/ - Typozine">
-    <img src="rightdata/cmyexperimental210x148mm.webp" alt="CMY - pipes">
+    <img data-tags="photography bw" src="data/Hands-6.webp" alt="?#@!+/ - hands">
+    <img data-tags="photography bw" src="data/Hands-7.webp" alt="?#@!+/ - hands">
+    <img data-tags="experiments colour" src="data/ToutBouge02.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/ToutBouge03.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/ToutBouge04.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/ToutBouge06.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments colour" src="data/ToutBouge07.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments bw" src="data/Layout35.webp" alt="?#@!+/ - layout">
+    <img data-tags="experiments colour" src="data/Entwurf1.webp" alt="?#@!+/ - draft">
+    <img data-tags="experiments colour" src="data/Entwurf2.webp" alt="?#@!+/ - draft">
+    <img data-tags="experiments colour" src="data/entwurf4.webp" alt="?#@!+/ - draft">
+    <img data-tags="experiments colour" src="data/Plattencoverback.webp" alt="?#@!+/ - record cover, back">
+    <img data-tags="experiments colour" src="data/Vinyl Record PSD MockUp.webp" alt="?#@!+/ - record mock-up">
+    <img data-tags="experiments colour" src="data/FlamingoLily.webp" alt="?#@!+/ - Flamingo Lily">
+    <img data-tags="experiments colour" src="data/Entwurf-15.00.webp" alt="?#@!+/ - draft">
+    <img data-tags="experiments colour" src="data/ColorSpotlight_00157.webp" alt="?#@!+/ - Color Spotlight">
+    <img data-tags="experiments colour" src="data/ColorSpotlight 4_00023.webp" alt="?#@!+/ - Color Spotlight">
+    <img data-tags="sketches bw" src="data/sketch06-rotated.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="data/sketch03.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches colour" src="data/SPers-09-MarinoBarengo.webp" alt="?#@!+/ - experiment">
+    <img data-tags="experiments bw" src="data/3Dwide.webp" alt="?#@!+/ - 3D">
+    <img data-tags="experiments bw" src="data/home05.webp" alt="?#@!+/ - drawing">
+    <img data-tags="photography colour" src="data/home04.webp" alt="?#@!+/ - drawing">
+    <img data-tags="photography colour" src="data/home03.webp" alt="?#@!+/ - drawing">
+    <img data-tags="photography bw" src="data/home02.webp" alt="?#@!+/ - drawing">
+    <img data-tags="experiments colour" src="data/Der Durchschuss liegt2.webp" alt="?#@!+/ - Der Durchschuss liegt">
+    <img data-tags="experiments bw" src="data/TypozineFinal-2.webp" alt="?#@!+/ - Typozine">
+    <img data-tags="experiments bw" src="rightdata/cmyexperimental210x148mm.webp" alt="CMY - pipes">
     <!-- collages -->
-    <img src="rightdata/cropped/experimentalsketch290x210mm2024.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch290x210mm2025.2.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch210x290mm2025.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch210x290mm102024.2.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch210x290mm2025.3.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch210x290mm2025.4.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalsketch210x290mm2024.3.webp" alt="?#@!+/ - collage">
-    <img src="rightdata/cropped/experimentalcollage210x290mm2024.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch290x210mm2024.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch290x210mm2025.2.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch210x290mm2025.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch210x290mm102024.2.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch210x290mm2025.3.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch210x290mm2025.4.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch210x290mm2024.3.webp" alt="?#@!+/ - collage">
+    <img data-tags="collages colour" src="rightdata/cropped/experimentalcollage210x290mm2024.webp" alt="?#@!+/ - collage">
     <!-- sketches -->
-    <img src="rightdata/cropped/experimentalsketch145x210mm9.2026.webp" alt="?#@!+/ - sketch">
-    <img src="rightdata/experimentalsketch145x210mm17.2025.webp" alt="?#@!+/ - sketch">
-    <img src="rightdata/cropped/experimentalsketch290x210mm03.2026.webp" alt="?#@!+/ - sketch">
-    <img src="rightdata/cropped/experimentalsketch290x210mm6.2025.webp" alt="?#@!+/ - sketch">
-    <img src="rightdata/cropped/experimentalsketch290x210mm07.2025.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="rightdata/cropped/experimentalsketch145x210mm9.2026.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="rightdata/experimentalsketch145x210mm17.2025.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="rightdata/cropped/experimentalsketch290x210mm03.2026.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="rightdata/cropped/experimentalsketch290x210mm6.2025.webp" alt="?#@!+/ - sketch">
+    <img data-tags="sketches bw" src="rightdata/cropped/experimentalsketch290x210mm07.2025.webp" alt="?#@!+/ - sketch">
   </div>
 
+  <!-- FILTERS: one row at the bottom, look and behave like the nav (css "FILTERS", js/grid-gallery.js).
+       Narrow screens: only the word FILTERS, the options open upwards.
+       data-filter = the word in the pictures' data-tags. Several can be chosen; ALL = nothing exposed. -->
+  <div class="filters">
+    <button type="button" class="filters-title" aria-expanded="false" data-de="FILTER">FILTERS</button>
+    <div class="filters-list">
+      <button type="button" data-filter="all" data-de="ALLE">ALL</button>
+      <button type="button" data-filter="sketches" data-de="SKIZZEN">SKETCHES</button>
+      <button type="button" data-filter="collages" data-de="COLLAGEN">COLLAGES</button>
+      <button type="button" data-filter="experiments" data-de="EXPERIMENTE">EXPERIMENTS</button>
+      <button type="button" data-filter="photography" data-de="FOTOGRAFIE">PHOTOGRAPHY</button>
+      <button type="button" data-filter="bw" data-de="S&amp;W">B&amp;W</button>
+      <button type="button" data-filter="colour" data-de="FARBE">COLOUR</button>
+    </div>
+  </div>
 
 </body>
 </html>

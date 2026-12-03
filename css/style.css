@@ -483,6 +483,108 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     .thumbs-page .grid-gallery > .shown{ animation: none; }
 }
 
+/* ---------- FILTERS (?#@!+/ page, bottom) ---------- */
+/* one centred row, the same look and distances as the nav: black boxes slide under the chosen words
+   (js/grid-gallery.js, "FILTERS"; the boxes themselves are css "SLIDING BOX"), the others flicker on hover */
+.filters{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 15px;                   /* like the nav from the top */
+    z-index: 10;
+    mix-blend-mode: difference;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;           /* the empty part doesn't block clicks on the pictures */
+}
+.filters-list{
+    display: contents;              /* wide screens: the options are part of the row */
+}
+.filters button{
+    all: unset;
+    pointer-events: auto;
+    cursor: pointer;
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;               /* box is 19px tall, like the nav boxes */
+    margin: 0 var(--nav-gap);
+    white-space: nowrap;
+    mix-blend-mode: difference;     /* white on the black box, black next to it - also while it slides */
+}
+.filters button:focus-visible{
+    outline: 1px solid white;
+}
+@media (hover: hover){
+    .filters button:not(.active):not(.glitch):hover{
+        animation: flicker 0.2s steps(1) infinite;
+    }
+}
+/* GLITCH: a word that was just clicked (the letters scramble by themselves, js/title-glitch.js) */
+.filters button.glitch{
+    animation: title-glitch-in 0.4s steps(1) both;
+}
+/* wide screens: the word FILTERS is only a label */
+@media (min-width: 900px){
+    .filters .filters-title{
+        pointer-events: none;
+    }
+    .filters .filters-title::after{
+        content: ":";
+    }
+}
+/* NARROW SCREENS: only FILTERS, its options open upwards (3 columns).
+   (keep 900px the same as SCROLL_BELOW in js/grid-gallery.js) */
+@media (max-width: 899.98px){
+    .filters{
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+    }
+    .filters button{
+        margin: 0;
+    }
+    .filters .filters-title{
+        order: 2;                   /* below its options */
+    }
+    .filters-list{
+        order: 1;
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        justify-content: space-between;
+        justify-items: start;
+        row-gap: 8px;
+        box-sizing: border-box;
+        width: min(100%, 430px);
+        padding: 0 10px;
+        visibility: hidden;
+    }
+    .filters-list button{
+        pointer-events: none;
+    }
+    .filters.open .filters-list,
+    .filters.closing .filters-list{
+        visibility: visible;
+    }
+    .filters.open .filters-list button{
+        pointer-events: auto;
+    }
+    /* opening: one option after the other glitches in | closing: they glitch out (--i = which one) */
+    .filters.opening .filters-list button{
+        animation: title-glitch-in 0.4s steps(1) calc(var(--i) * 0.03s) both;
+    }
+    .filters.closing .filters-list button{
+        animation: title-glitch-out 0.3s steps(1) both;
+    }
+    .filters.opening .nav-box:not(.title-box){
+        animation: name-flicker-in 0.3s steps(1) 0.15s both;
+    }
+    .filters.closing .nav-box:not(.title-box){
+        opacity: 0 !important;
+    }
+}
+
 /* pink grid background, only on pages with <body class="index-page"> */
 .index-page{
     background-color: white;
@@ -1019,6 +1121,13 @@ body.brightened .nokia-stage{
     transition: none;            /* hard steps, no soft fade (the blur's transition would smooth them) */
 }
 
+/* ?#@!+/ page: pictures a filter has already exposed stay exposed */
+body.brightened.thumbs-page .grid-gallery > *{
+    filter: contrast(calc(1 - 0.55 * max(var(--exposure, 0), var(--lit, 0))))
+            brightness(calc(1 + 1.8 * max(var(--exposure, 0), var(--lit, 0))))
+            opacity(calc(1 - var(--hide, 0)));
+}
+
 /* ---------- PIXELATED (while the dropdown is open) ---------- */
 /* MODE: 'pixel' at the top of js/nav.js. js/nav.js puts "pixelated" on <body> and makes
    the blocks of the SVG filter #pixelate bigger step by step (PIXEL_STEPS). */
@@ -1043,6 +1152,7 @@ body.pixelated .nokia-stage{
     transition:
         left  0.45s cubic-bezier(0.65, 0, 0.35, 1),   /* slow - fast - slow */
         width 0.45s cubic-bezier(0.65, 0, 0.35, 1),
+        top   0.45s cubic-bezier(0.65, 0, 0.35, 1),   /* (the filters on a phone: two rows) */
         opacity 0.2s;
 }
 

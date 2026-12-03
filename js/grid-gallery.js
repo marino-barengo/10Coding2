@@ -30,7 +30,7 @@ const THUMBS = {
 
   // PHONES: if the thumbnails don't fit on the screen, the page scrolls (only on screens narrower than this, px)
   SCROLL_BELOW: 900,
-  SCROLL_END: 2,     // empty rows below the last thumbnail (SOUND / MUTE and EN / DE sit there)
+  SCROLL_END: 2,     // empty rows below the last thumbnail (FILTERS, SOUND / MUTE and EN / DE sit there)
 
   // the big picture
   BIG_MAX_H: 18,     // at most this tall (cells), and never bigger than the screen allows
@@ -69,6 +69,8 @@ const THUMBS = {
     p: 0,              // how pinned (clicked): 0 = not, 1 = at its clicked size
     pin: null,         // its clicked size and place {x, y, w, h} (px)
     hide: 0,           // how faded out: 1 = gone (no room next to a clicked picture)
+    out: false,        // not part of the chosen filter: stays exposed (FILTERS)
+    tags: (el.dataset.tags || '').split(' '),
     lit: 0,            // how exposed: 0 = normal, 1 = blown out
   }));
 
@@ -137,7 +139,7 @@ const THUMBS = {
       const used = (inRow - 1) * STEP + WIDTH;
       const shift = W < THUMBS.SCROLL_BELOW
         ? (W / cell - used) / 2                                      // phone: exactly centred on the screen
-        : EDGE + Math.floor((room - used) / 2);                      // centred, by whole cells only
+        : Math.max(EDGE, Math.min(cols - EDGE - used, Math.round((W / cell - used) / 2)));   // centred, by whole cells only
 
       // thumbnail: 1 cell wide, at most 1.5 cells tall (then narrower)
       let w = WIDTH, h = WIDTH / it.format;
@@ -402,7 +404,7 @@ const THUMBS = {
       if (Math.abs(gy - it.oy) < 0.05) it.oy = gy;
 
       // the light: on everything except the hovered one, while something is hovered
-      const lit = active && it !== active ? 1 : 0;
+      const lit = it.out || (active && it !== active) ? 1 : 0;   // (or not part of the chosen filter)
       it.lit += (lit - it.lit) * step(THUMBS.EXPOSE, dt);
       if (Math.abs(lit - it.lit) < 0.002) it.lit = lit;
 
@@ -416,6 +418,7 @@ const THUMBS = {
     for (const it of items) {
       const r = rectOf(it);
       const s = it.el.style;
+      s.pointerEvents = it.out ? 'none' : '';   // exposed by the filter: no hover, no click
       s.left = r.x + 'px';
       s.top = r.y + 'px';
       s.width = r.w + 'px';
@@ -459,7 +462,7 @@ const THUMBS = {
     const it = itemAt(e);
     if (pinned) {
       // anywhere: everything flies back (a button there makes its own sound)
-      unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle'));
+      unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle, .filters button'));
       return;
     }
     if (!it) return;
@@ -473,6 +476,177 @@ const THUMBS = {
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && pinned) unpin();
   });
+
+  // ---------- 6. FILTERS ----------
+  // Like the nav: black boxes slide under the chosen words (css "FILTERS"). Several can be chosen:
+  //   SKETCHES / COLLAGES / EXPERIMENTS / PHOTOGRAPHY: pictures of ANY of the chosen ones
+  //   B&W / COLOUR: narrows that down (SKETCHES + B&W = the black and white sketches)
+  // All other pictures get EXPOSED (the same light as around a clicked picture).
+  // ALL (or switching the last one off): nothing is exposed.
+  // NARROW SCREENS: the word FILTERS opens / closes the options (upwards); it has a box
+  // while they are open, and while anything but ALL is chosen.
+  const bar = document.querySelector('.filters');
+  if (bar) {
+    const TONES = ['bw', 'colour'];
+    const OPEN_TIME = 700, CLOSE_TIME = 300;       // ms - css "opening" (0.4s + the delays) / "closing"
+    const narrow = matchMedia('(max-width: 899.98px)');
+    const title = bar.querySelector('.filters-title');
+    const list = bar.querySelector('.filters-list');
+    const options = [...list.querySelectorAll('button')];
+    const all = options.find((b) => b.dataset.filter === 'all');
+    const chosen = new Set([all]);
+    const boxes = new Map();                       // option -> its box
+    options.forEach((b, i) => b.style.setProperty('--i', i));
+
+    function newBox(parent) {
+      const el = document.createElement('span');
+      el.className = 'nav-box';
+      parent.appendChild(el);
+      return el;
+    }
+    // put a box under a word (instant = without sliding)
+    function place(el, b, instant) {
+      if (instant) el.style.transition = 'none';
+      el.style.left = b.offsetLeft + 'px';
+      el.style.top = b.offsetTop + 'px';
+      el.style.width = b.offsetWidth + 'px';
+      el.style.height = b.offsetHeight + 'px';
+      if (instant) { el.offsetWidth; el.style.transition = ''; }
+    }
+    const titleBox = newBox(bar);
+    titleBox.classList.add('title-box');
+
+    function mark() {
+      options.forEach((b) => {
+        b.classList.toggle('active', chosen.has(b));
+        b.setAttribute('aria-pressed', chosen.has(b));
+      });
+      const on = narrow.matches && (bar.classList.contains('open') || !chosen.has(all));
+      titleBox.style.opacity = on ? 1 : 0;
+      title.classList.toggle('active', on);
+    }
+
+    // every chosen word has its own box: boxes of words that were switched off slide to the new one
+    function moveBoxes() {
+      const off = [...boxes.keys()].filter((b) => !chosen.has(b));
+      const on = [...chosen].filter((b) => !boxes.has(b));
+      on.forEach((b) => {
+        const from = off.shift();
+        const el = from ? boxes.get(from) : newBox(list);
+        boxes.delete(from);
+        boxes.set(b, el);
+        place(el, b, !from);
+      });
+      off.forEach((b) => {
+        const el = boxes.get(b);
+        boxes.delete(b);
+        if (on.length) place(el, on[0]);           // (several -> ALL: they all slide there)
+        else el.style.opacity = 0;
+        setTimeout(() => el.remove(), 450);
+      });
+    }
+    function placeAll() {
+      boxes.forEach((el, b) => place(el, b, true));
+      place(titleBox, title, true);
+    }
+
+    // the clicked word glitches; it keeps its width while the letters scramble, so nothing next to it moves
+    function hold(b) {
+      b.style.width = getComputedStyle(b).width;
+    }
+    function glitch(b) {
+      if (calm) return;
+      hold(b);
+      b.classList.remove('glitch');
+      b.offsetWidth;
+      b.classList.add('glitch');
+    }
+    bar.addEventListener('animationend', (e) => {
+      if (e.animationName !== 'title-glitch-in') return;
+      e.target.classList.remove('glitch');
+      setTimeout(() => (e.target.style.width = ''), 60);   // (the last scramble step)
+    });
+
+    // NARROW: open / close the options
+    let timer = null;
+    function toggle(open) {
+      clearTimeout(timer);
+      if (!calm) options.forEach(hold);
+      placeAll();
+      bar.classList.remove('opening', 'closing');
+      bar.classList.toggle('open', open);
+      title.setAttribute('aria-expanded', open);
+      bar.classList.add(open ? 'opening' : 'closing');
+      mark();
+      timer = setTimeout(() => {
+        bar.classList.remove('opening', 'closing');
+        options.forEach((b) => (b.style.width = ''));
+      }, calm ? 0 : open ? OPEN_TIME : CLOSE_TIME);
+    }
+
+    function choose(b) {
+      if (b === all) { chosen.clear(); chosen.add(all); }
+      else {
+        chosen.delete(all);
+        if (!chosen.delete(b)) chosen.add(b);
+        if (!chosen.size) chosen.add(all);
+      }
+      mark();
+      moveBoxes();
+      const words = [...chosen].map((o) => o.dataset.filter);
+      const kinds = words.filter((w) => w !== 'all' && !TONES.includes(w));
+      const tones = words.filter((w) => TONES.includes(w));
+      items.forEach((it) => {
+        const fits = (group) => !group.length || group.some((w) => it.tags.includes(w));
+        it.out = !(fits(kinds) && fits(tones));
+      });
+      hovered = null;
+    }
+
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b === title) {
+        if (!narrow.matches) return;
+        sound('filter');
+        glitch(title);
+        toggle(!bar.classList.contains('open'));
+        return;
+      }
+      sound('filter');
+      glitch(b);
+      choose(b);
+    });
+    // a tap anywhere else closes the options (and does nothing else, except on the nav and the toggles)
+    addEventListener('click', (e) => {
+      if (!bar.classList.contains('open') || bar.contains(e.target)) return;
+      toggle(false);
+      if (e.target.closest('.nav, .lang-toggle, .sound-toggle')) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !bar.classList.contains('open')) return;
+      toggle(false);
+      title.focus();
+    });
+
+    function update() {                            // (also after EN / DE: the words change width)
+      title.tabIndex = narrow.matches ? 0 : -1;
+      if (!narrow.matches) {
+        clearTimeout(timer);
+        bar.classList.remove('open', 'opening', 'closing');
+        options.forEach((b) => (b.style.width = ''));
+      }
+      mark();
+      placeAll();
+    }
+    addEventListener('resize', update);
+    addEventListener('load', update);
+    mark();
+    moveBoxes();
+    update();
+  }
 
   // ---------- START ----------
   items.forEach((it) => {
