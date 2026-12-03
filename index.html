@@ -706,6 +706,10 @@
     // TOUCH (phones / tablets): drag up and down - the boxes follow your finger,
     // a quick flick carries on a little. When you let go, every box lands in a grid cell.
     const FLICK = 8;   // how far a flick carries on (higher = further)
+    // SPEED LIMIT: the finger can never get more than TOUCH_LIMIT frames ahead of where the gallery is,
+    // so even a hard swipe stays slow (1.5 = about 5 pictures per second, lower = slower)
+    const TOUCH_LIMIT = 1.5;
+    const touchLimit = (v) => limit(Math.max(current - TOUCH_LIMIT, Math.min(current + TOUCH_LIMIT, v)));
     let touch = null;
     addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1 || e.target.closest('.nav, .lang-toggle, .sound-toggle, .scrollbar')) return;
@@ -717,7 +721,7 @@
       if (!touch) return;
       const y = e.touches[0].clientY, now = performance.now();
       // one box further for every L_GAP cells the finger moves (down = forwards, like the boxes)
-      target = limit(target + (y - touch.lastY) / (L_GAP * CELL));
+      target = touchLimit(target + (y - touch.lastY) / (L_GAP * CELL));
       touch.speed = (y - touch.lastY) / Math.max(1, now - touch.lastTime);   // px per ms
       touch.lastY = y;
       touch.lastTime = now;
@@ -725,7 +729,7 @@
     addEventListener('touchend', () => {
       if (!touch) return;
       const flick = performance.now() - touch.lastTime < 80 ? touch.speed * FLICK : 0;
-      target = limit(Math.round(target + flick));
+      target = limit(Math.round(touchLimit(target + flick)));
       touch = null;
     }, { passive: true });
 
