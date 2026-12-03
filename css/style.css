@@ -599,6 +599,7 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
 
 /* pink grid background, only on pages with <body class="index-page"> */
 .index-page{
+    box-sizing: border-box;         /* the 100vh include the room for the ragdoll (js/doll.js) */
     background-color: white;
     background-image:
         linear-gradient(to right, var(--grid-line) 1px, transparent 1px),

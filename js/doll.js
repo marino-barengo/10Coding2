@@ -9,9 +9,10 @@ const DOLL = {
   HEIGHT: 0.5,        // how tall it is: share of the screen's height ...
   MAX_HEIGHT: 440,    // ... but never taller than this (px)
   START_X: 0.84,      // where it falls in: share of the page's width (0 = left, 1 = right)
-  PHONE_START_X: 0.5, // ... on a phone (600px or narrower)
+  SLIM: 900,          // screens narrower than this (px): the doll gets its own room below the text
+  SLIM_START_X: 0.5,  // ... and falls in here
   PHONE_FLOOR: 46,    // phone: px the floor is above the page's end (SOUND / MUTE and EN / DE sit there)
-  PHONE_ROOM: 60,     // phone: px of free space between the text and the doll
+  PHONE_ROOM: 60,     // slim: px of free space between the text and the doll
   GRAVITY: 3200,      // how strongly it falls (0 = it floats)
   AIR: 0.9995,        // how much speed the whole body keeps in the air (1 = all)
   SPIN: 0.982,        // how much of its SPINNING and flailing it keeps (1 = spins forever, lower = calms down sooner)
@@ -107,14 +108,17 @@ const DOLL = {
 
   // ---------- THE ROOM: the whole page, its edges are the walls and the floor ----------
   let scale = 1, W = 0, H = 0;   // px per unit | size of the room in units
-  let placed = false;
+  let placed = false, lastWidth = 0, height = 0;
   function room() {
     const phone = innerWidth <= 600;
-    const height = Math.min(DOLL.MAX_HEIGHT, innerHeight * DOLL.HEIGHT);
+    const slim = innerWidth < DOLL.SLIM;
+    // (phones: the address bar comes and goes while scrolling - the doll keeps its size)
+    if (innerWidth !== lastWidth || !slim) height = Math.min(DOLL.MAX_HEIGHT, innerHeight * DOLL.HEIGHT, innerWidth * 1.15);
+    lastWidth = innerWidth;
     const before = { scale, W, H };
     scale = height / BODY;
-    // phone: free space below the text, so the doll doesn't lie on it
-    document.body.style.paddingBottom = phone ? height + DOLL.PHONE_ROOM + DOLL.PHONE_FLOOR + 'px' : '';
+    // slim: free space below the text, so the doll doesn't cover it
+    document.body.style.paddingBottom = slim ? height + DOLL.PHONE_ROOM + (phone ? DOLL.PHONE_FLOOR : 0) + 'px' : '';
     const pageHeight = Math.max(innerHeight, Math.ceil(document.body.getBoundingClientRect().bottom + scrollY));
     layer.style.height = pageHeight + 'px';
     W = document.documentElement.clientWidth / scale;
@@ -127,7 +131,7 @@ const DOLL = {
     if (!placed) {
       // start: falls in from above (on a long page: just above the floor)
       placed = true;
-      const x = W * (phone ? DOLL.PHONE_START_X : DOLL.START_X) - 404;
+      const x = W * (slim ? DOLL.SLIM_START_X : DOLL.START_X) - 404;
       const y = H - innerHeight / scale - BODY - 300;
       for (const name in p) {
         p[name].x += x; p[name].y += y;
@@ -199,26 +203,35 @@ const DOLL = {
   const feetX = (POINTS.footL[0] + POINTS.footR[0]) / 2;
   const footY = POINTS.footL[1];
   const hipY = POINTS.hipL[1];
-  const stand = { on: false, wait: 0, t: 0, x: 0, side: 1, failAt: 0, fails: 0, power: 0 };
+  const stand = { on: false, wait: 0, t: 0, x: 0, side: 1, failAt: 0, fails: 0, power: 0, up: false };
   const ease = (t) => t * t * (3 - 2 * t);
   const between = (a, b, t) => a + (b - a) * t;
 
-  function letGo() { stand.on = false; stand.wait = 0; stand.power = 0; }
+  function letGo() { stand.on = false; stand.up = false; stand.wait = 0; stand.power = 0; }
 
   function tryToStand() {
-    if (!DOLL.STAND || grab) return letGo();
+    if (grab || !DOLL.STAND)   // held: all muscles let go
+      return letGo();
+    if (stand.on && stand.up) {
+      // standing: tipped over too far to catch itself? Then it falls.
+      const hips = pointOf('hips');
+      if (Math.atan2(Math.abs(p.neck.x - hips.x), hips.y - p.neck.y) > 1.1 || !feetDown(80)) return letGo();
+      stand.power = Math.min(1, stand.power + DT * 2.5);
+      return;
+    }
     if (!stand.on) {
       // lying (nearly) still on the floor?
       let onFloor = false, speed = 0;
       for (const name in p) {
         const q = p[name];
         if (q.y > H - q.r - 2) onFloor = true;
-        speed = Math.max(speed, Math.hypot(q.x - q.px, q.y - q.py));
+        speed += Math.hypot(q.x - q.px, q.y - q.py) / 14;
       }
       stand.wait = onFloor && speed < 2.5 ? stand.wait + DT : 0;
       if (stand.wait < DOLL.STAND_WAIT) return;
       const hips = pointOf('hips');
       stand.on = true;
+      stand.up = false;
       stand.t = 0;
       stand.x = Math.max(250, Math.min(W - 250, hips.x));
       stand.side = p.neck.x < hips.x ? -1 : 1;                         // the side it lies on
@@ -228,9 +241,17 @@ const DOLL = {
     stand.t += DT / DOLL.STAND_TIME;
     stand.power = Math.min(1, stand.power + DT * 2.5);
     if (stand.failAt && stand.t > stand.failAt) { stand.fails++; letGo(); }
-    else if (stand.t > 1) stand.fails = 0;
+    else if (stand.t > 1) {
+      // really up? (otherwise it keeps pushing for a while, then rests and tries again)
+      const hips = pointOf('hips');
+      const tilt = Math.atan2(Math.abs(p.neck.x - hips.x), hips.y - p.neck.y);
+      if (tilt < 0.35 && H - hips.y > (footY - hipY) * 0.8) { stand.up = true; stand.fails = 0; }
+      else if (stand.t > 2.2) letGo();
+    }
   }
 
+  const feetDown = (slack) =>
+    Math.max(p.footL.y + p.footL.r, p.footR.y + p.footR.r) > H - slack;
   // where a point should be right now
   function poseOf(name) {
     const [x, y] = POINTS[name];
@@ -239,7 +260,9 @@ const DOLL = {
     const time = performance.now() / 1000;
     const sway = calm ? 0 : DOLL.SWAY * Math.min(1, Math.max(0, stand.t - 0.8));
     const swing = (Math.sin(time * 1.3) + 0.5 * Math.sin(time * 2.9 + 1)) * sway;
-    if (name.startsWith('foot')) return { x: stand.x + (x - feetX) * between(1.5, 1, up), y: floor };
+    if (name.startsWith('foot')) {
+      return { x: stand.x + (x - feetX) * between(1.5, 1, up), y: floor };
+    }
     // legs: the hips go down and the knees out in the crouch
     const hipHeight = (footY - hipY) * between(0.5, 1, up);
     if (name.startsWith('knee')) {
@@ -268,42 +291,42 @@ const DOLL = {
     knee: [-125, 12],         // the knee bends only one way
     shin: [-75, 115],         // the lower leg, compared to the body: doesn't cross the other leg much
   };
-  const LEG_FIRM = 0.2;       // how firmly (0 = not at all, 1 = like wood)
+  const LEG_FIRM = 0.12;       // how firmly they're pushed back (0 = not at all)
+  const LEG_MOST = 0.035;      // ... and at most this hard
   const RAD = Math.PI / 180;
-  // turns the points in "move" around the point "c" until the direction c -> tip is within the limits
-  function limit(dx, dy, c, tip, [low, high], out, move) {
+  // turns the points in "move" around the point "c" until the direction c -> tip is within the limits;
+  // the points in "back" (the other side of the joint) turn the other way a little, so it pushes against something
+  function limit(dx, dy, c, tip, [low, high], out, move, back) {
     const ex = tip.x - c.x, ey = tip.y - c.y;
     const angle = Math.atan2(dx * ey - dy * ex, dx * ex + dy * ey) * out;
-    const past = angle < low * RAD ? low * RAD - angle : angle > high * RAD ? high * RAD - angle : 0;
+    let past = angle < low * RAD ? low * RAD - angle : angle > high * RAD ? high * RAD - angle : 0;
     if (!past) return;
-    const turn = past * out * LEG_FIRM, cos = Math.cos(turn), sin = Math.sin(turn);
-    let mx = 0, my = 0;
-    for (const q of move) {
-      const x = q.x - c.x, y = q.y - c.y;
-      const ax = x * cos - y * sin - x, ay = x * sin + y * cos - y;
-      q.x += ax; q.y += ay;
-      q.px += ax * 0.9; q.py += ay * 0.9;      // (pushes it back without flinging it)
-      mx += ax * q.m; my += ay * q.m;
-    }
-    // the body gets the push back, so the doll can't move itself along
-    let mass = 0;
-    for (const name of TORSO) mass += p[name].m;
-    for (const name of TORSO) {
-      const q = p[name];
-      q.x -= mx / mass; q.y -= my / mass;
-      q.px -= (mx / mass) * 0.9; q.py -= (my / mass) * 0.9;
-    }
+    // turned all the way round: the shorter way back
+    if (past > 0 && past > angle + 2 * Math.PI - high * RAD) past = high * RAD - 2 * Math.PI - angle;
+    else if (past < 0 && -past > low * RAD + 2 * Math.PI - angle) past = low * RAD + 2 * Math.PI - angle;
+    // (soft, like a muscle or a tendon - nothing is forced, so nothing trembles)
+    let turn = Math.max(-LEG_MOST, Math.min(LEG_MOST, past * LEG_FIRM)) * out;
+    const kicks = [];
+    swivel(c, move, turn * 0.75, kicks);
+    swivel(c, back, -turn * 0.25, kicks);
+    // a body can't push itself along: the average is taken back out
+    let mx = 0, my = 0, mass = 0;
+    for (const [q, x, y] of kicks) { mx += x * q.m; my += y * q.m; mass += q.m; }
+    for (const [q, x, y] of kicks) { q.kx += x - mx / mass; q.ky += y - my / mass; }
   }
+  function swivel(c, list, turn, kicks) {
+    for (const q of list) if (q !== c) kicks.push([q, -(q.y - c.y) * turn, (q.x - c.x) * turn]);
+  }
+  const torso = TORSO.map((name) => p[name]);
   function legs() {
+    for (const name in p) p[name].kx = p[name].ky = 0;
     for (const [side, out] of [['L', 1], ['R', -1]]) {
       const hip = p['hip' + side], knee = p['knee' + side], foot = p['foot' + side];
       let hips = pointOf('hips');
-      let dx = hips.x - p.neck.x, dy = hips.y - p.neck.y;                          // "down" along the body
-      limit(dx, dy, hip, knee, LEGS.thigh, out, [knee, foot]);
-      limit(knee.x - hip.x, knee.y - hip.y, knee, foot, LEGS.knee, out, [foot]);
+      limit(hips.x - p.neck.x, hips.y - p.neck.y, hip, knee, LEGS.thigh, out, [knee, foot], torso);   // "down" along the body
+      limit(knee.x - hip.x, knee.y - hip.y, knee, foot, LEGS.knee, out, [foot], [hip]);
       hips = pointOf('hips');
-      dx = hips.x - p.neck.x; dy = hips.y - p.neck.y;
-      limit(dx, dy, knee, foot, LEGS.shin, out, [foot]);
+      limit(hips.x - p.neck.x, hips.y - p.neck.y, knee, foot, LEGS.shin, out, [foot], [hip]);
     }
   }
   // thrown so hard that the body got turned inside out (left and right swapped): turn it back
@@ -331,6 +354,7 @@ const DOLL = {
       cx += (q.x - q.px) * q.m; cy += (q.y - q.py) * q.m; mass += q.m;
     }
     cx /= mass; cy /= mass;
+    legs();
     const turn = grab ? DOLL.HELD : DOLL.SPIN, air = grab ? DOLL.HELD : DOLL.AIR;
     for (const name in p) {
       const q = p[name];
@@ -339,11 +363,12 @@ const DOLL = {
       if (power) {
         const goal = poseOf(name);
         let mx = (goal.x - q.x) * DOLL.STRENGTH, my = (goal.y - q.y) * DOLL.STRENGTH;
-        const pull = Math.hypot(mx, my), most = 0.9;                    // muscles are only so strong
+        const pull = Math.hypot(mx, my), most = TORSO.includes(name) || name === 'head' ? 1.5 : 0.9;                    // muscles are only so strong
         if (pull > most) { mx *= most / pull; my *= most / pull; }
         vx = (vx + mx * power) * (1 - 0.14 * power);
         vy = (vy + my * power) * (1 - 0.14 * power);
       }
+      vx += q.kx; vy += q.ky;
       const v = Math.hypot(vx, vy);
       if (v > MAX_SPEED) { vx *= MAX_SPEED / v; vy *= MAX_SPEED / v; }
       if (v < 0.6 && !grab && !power) { vx *= 0.9; vy *= 0.9; }   // almost still: calms down (no trembling)
@@ -354,7 +379,6 @@ const DOLL = {
       if (grab) pull();
       for (const [a, b, length] of bones) keep(a, b, length);
       for (const [a, b, least] of apart) if (Math.hypot(b.x - a.x, b.y - a.y) < least) keep(a, b, least);
-      legs();
       for (const name in p) edges(p[name], round === 13);
     }
   }
@@ -376,7 +400,8 @@ const DOLL = {
         q.px += (q.x - q.px) * DOLL.FRICTION * (stand.on ? 0.3 : 1);
       }
     }
-    // (no ceiling: thrown up it comes back down)
+    // (no ceiling you can see: thrown up it comes back down)
+    if (q.y < H - innerHeight / scale - BODY * 1.5 && vy < 0 && last) q.py = q.y;
   }
 
   // ---------- DRAW ----------
