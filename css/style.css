@@ -839,7 +839,7 @@ html{
 /* ---------- FOOTER (project pages) ---------- */
 /* At the very bottom of the page, after the gallery - it scrolls with the page, it doesn't stick.
    Same 6 columns as the gallery: the facts (format, category, year) in the 1st column,
-   the collaborators (later) in the 2nd. Same type as the project text (13px). */
+   the collaborators in the 2nd, the client in the next one. Same type as the project text (13px). */
 .project-footer{
     display: grid;
     box-sizing: border-box;     /* the 100px include the padding */
@@ -853,7 +853,8 @@ html{
     line-height: 18px;
 }
 .project-footer .project-facts,
-.project-footer .project-collaborators{
+.project-footer .project-collaborators,
+.project-footer .project-client{
     position: static;           /* not hanging next to the text any more */
     white-space: nowrap;        /* names stay on one line, also on the phone */
     font-size: inherit;         /* the footer's 13px, not the 10px the facts had next to the text */
@@ -862,6 +863,22 @@ html{
     flex-direction: column;
     text-align: left;
     padding: 0;
+}
+
+/* the client: in the next free column, may use the columns after it too (long names) */
+.project-footer .project-client{
+    grid-column-end: span 4;
+    white-space: normal;
+}
+/* phone: the client below the rest, the full width */
+@media (max-width: 600px){
+    .project-footer{
+        row-gap: 18px;              /* one empty line */
+        padding-bottom: 52px;       /* above SOUND / MUTE and EN / DE (15px + 19px + one line) */
+    }
+    .project-footer .project-client{
+        grid-column: 1 / -1;
+    }
 }
 
 /* ---------- GALLERY ---------- */

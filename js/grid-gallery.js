@@ -17,7 +17,8 @@
 //   smaller (1 cell at a time) until every thumbnail has its own free spot - none hides behind it.
 //   Everything moves EXPONENTIALLY: fast at first, slowing down more and more towards the end.
 // CLICK: the picture grows to its biggest size in the middle of the screen (see PIN_... below) and
-//   STAYS big until you click again - anywhere, also on the picture itself (or press Escape). Thumbnails without a free spot fade out meanwhile.
+//   STAYS big until you click again - anywhere, also on the picture itself (or press Escape).
+//   (A picture with a data-link: clicking it again opens that project page.) Thumbnails without a free spot fade out meanwhile.
 //   Mouse off: it shrinks back, the others fly back to their usual spots, the light goes back to normal.
 
 const THUMBS = {
@@ -450,6 +451,9 @@ const THUMBS = {
 
   // ---------- 5. CLICK: stays big until the next click ----------
   const sound = (name) => window.glitchSound && glitchSound.confirm(name);   // js/glitch-sound.js
+  let leaving = false;   // a project page is about to open
+  // back button: the page comes back as it was left - clickable again
+  addEventListener('pageshow', (e) => { if (e.persisted) leaving = false; });
   function unpin(quiet) {
     if (!quiet) sound('imageClose');
     closing = pinned;
@@ -461,7 +465,18 @@ const THUMBS = {
   addEventListener('click', (e) => {
     const it = itemAt(e);
     if (pinned) {
-      // anywhere: everything flies back (a button there makes its own sound)
+      // on the big picture itself, if it has a data-link: open its project (the same way as from home)
+      if (it === pinned && it.el.dataset.link) {
+        if (leaving) return;
+        leaving = true;
+        sound('image');
+        sessionStorage.setItem('pageSlideFrom', 'any');   // the project page flickers in
+        const wait = window.glitchSound ? glitchSound.lengthOf('image') : 0;
+        setTimeout(() => (location.href = it.el.dataset.link), wait);
+        return;
+      }
+      if (leaving) return;
+      // anywhere else: everything flies back (a button there makes its own sound)
       unpin(e.target.closest('.nav, .lang-toggle, .sound-toggle, .filters button'));
       return;
     }
@@ -482,7 +497,7 @@ const THUMBS = {
   //   SKETCHES / COLLAGES / EXPERIMENTS / PHOTOGRAPHY: pictures of ANY of the chosen ones
   //   B&W / COLOUR: narrows that down (SKETCHES + B&W = the black and white sketches)
   // All other pictures get EXPOSED (the same light as around a clicked picture).
-  // ALL (or switching the last one off): nothing is exposed.
+  // ALL (or switching the last one off, or choosing every one): nothing is exposed.
   // NARROW SCREENS: the word FILTERS opens / closes the options (upwards); it has a box
   // while they are open, and while anything but ALL is chosen.
   const bar = document.querySelector('.filters');
@@ -589,7 +604,8 @@ const THUMBS = {
       else {
         chosen.delete(all);
         if (!chosen.delete(b)) chosen.add(b);
-        if (!chosen.size) chosen.add(all);
+        // none left, or every single one chosen: that's ALL
+        if (!chosen.size || chosen.size === options.length - 1) { chosen.clear(); chosen.add(all); }
       }
       mark();
       moveBoxes();

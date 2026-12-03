@@ -11,7 +11,7 @@
     <script src="js/cursor.js" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
-    <script src="js/grid-gallery.js?v=6" defer></script> <!-- images placed on the grid -->
+    <script src="js/grid-gallery.js?v=8" defer></script> <!-- images placed on the grid -->
     <script src="js/project-nav.js?v=3" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -72,6 +72,7 @@
   <!-- THUMBNAILS: placed on the 50px grid like the small boxes on home (js/grid-gallery.js),
        in a RANDOM order (new on every reload). Hover one: it grows, pushes the others away, they fly back. -->
   <!-- data-tags = which FILTERS the picture belongs to (the others expose it): sketches / collages / experiments / photography, then bw or colour -->
+  <!-- data-link = the project the picture belongs to: click it big, click it again -> that page opens -->
   <div class="grid-gallery">
     <img data-tags="experiments colour" src="data/Entwurf-06.01.webp" alt="?#@!+/ - experiment">
     <img data-tags="experiments colour" src="data/drafts07.webp" alt="?#@!+/ - Hand in Hand, pixel type">
@@ -88,11 +89,11 @@
     <img data-tags="collages bw" src="data/Entwurf-18.07.webp" alt="?#@!+/ - Zusammen gegen Hass, collage">
     <img data-tags="experiments bw" src="data/Entwurf-04.01.webp" alt="?#@!+/ - Hand in Hand, text spiral">
     <img data-tags="collages bw" src="data/Vertiefung-16.00.webp" alt="?#@!+/ - Hören, Sehen, Handeln, collage">
-    <img data-tags="experiments bw" src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
+    <img data-tags="experiments bw" data-link="cancerous.html" src="data/Vertiefung-19.01.webp" alt="?#@!+/ - LOVE with faces">
     <img data-tags="experiments bw" src="data/Entwurf-04.02.webp" alt="?#@!+/ - Zusammen geht es leichter">
     <!-- more experiments (on home, but on no project page) -->
-    <img data-tags="photography bw" src="data/Hands-6.webp" alt="?#@!+/ - hands">
-    <img data-tags="photography bw" src="data/Hands-7.webp" alt="?#@!+/ - hands">
+    <img data-tags="photography bw" data-link="cancerous.html" src="data/Hands-6.webp" alt="?#@!+/ - hands">
+    <img data-tags="photography bw" data-link="cancerous.html" src="data/Hands-7.webp" alt="?#@!+/ - hands">
     <img data-tags="experiments colour" src="data/ToutBouge02.webp" alt="?#@!+/ - experiment">
     <img data-tags="experiments colour" src="data/ToutBouge03.webp" alt="?#@!+/ - experiment">
     <img data-tags="experiments colour" src="data/ToutBouge04.webp" alt="?#@!+/ - experiment">
@@ -106,19 +107,19 @@
     <img data-tags="experiments colour" src="data/Vinyl Record PSD MockUp.webp" alt="?#@!+/ - record mock-up">
     <img data-tags="experiments colour" src="data/FlamingoLily.webp" alt="?#@!+/ - Flamingo Lily">
     <img data-tags="experiments colour" src="data/Entwurf-15.00.webp" alt="?#@!+/ - draft">
-    <img data-tags="experiments colour" src="data/ColorSpotlight_00157.webp" alt="?#@!+/ - Color Spotlight">
+    <img data-tags="experiments colour" data-link="fanfare.html" src="data/ColorSpotlight_00157.webp" alt="?#@!+/ - Color Spotlight">
     <img data-tags="experiments colour" src="data/ColorSpotlight 4_00023.webp" alt="?#@!+/ - Color Spotlight">
     <img data-tags="sketches bw" src="data/sketch06-rotated.webp" alt="?#@!+/ - sketch">
     <img data-tags="sketches bw" src="data/sketch03.webp" alt="?#@!+/ - sketch">
     <img data-tags="sketches colour" src="data/SPers-09-MarinoBarengo.webp" alt="?#@!+/ - experiment">
     <img data-tags="experiments bw" src="data/3Dwide.webp" alt="?#@!+/ - 3D">
-    <img data-tags="experiments bw" src="data/home05.webp" alt="?#@!+/ - drawing">
-    <img data-tags="photography colour" src="data/home04.webp" alt="?#@!+/ - drawing">
+    <img data-tags="experiments bw" data-link="toutbouge.html" src="data/home05.webp" alt="?#@!+/ - drawing">
+    <img data-tags="photography colour" data-link="toutbouge.html" src="data/home04.webp" alt="?#@!+/ - drawing">
     <img data-tags="photography colour" src="data/home03.webp" alt="?#@!+/ - drawing">
-    <img data-tags="photography bw" src="data/home02.webp" alt="?#@!+/ - drawing">
+    <img data-tags="photography bw" data-link="toutbouge.html" src="data/home02.webp" alt="?#@!+/ - drawing">
     <img data-tags="experiments colour" src="data/Der Durchschuss liegt2.webp" alt="?#@!+/ - Der Durchschuss liegt">
     <img data-tags="experiments bw" src="data/TypozineFinal-2.webp" alt="?#@!+/ - Typozine">
-    <img data-tags="experiments bw" src="rightdata/cmyexperimental210x148mm.webp" alt="CMY - pipes">
+    <img data-tags="experiments bw" data-link="cmy.html" src="rightdata/cmyexperimental210x148mm.webp" alt="CMY - pipes">
     <!-- collages -->
     <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch290x210mm2024.webp" alt="?#@!+/ - collage">
     <img data-tags="collages colour" src="rightdata/cropped/experimentalsketch290x210mm2025.2.webp" alt="?#@!+/ - collage">
