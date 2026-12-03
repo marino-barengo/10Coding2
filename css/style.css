@@ -753,6 +753,7 @@ html{
 .project-footer .project-facts,
 .project-footer .project-collaborators{
     position: static;           /* not hanging next to the text any more */
+    white-space: nowrap;        /* names stay on one line, also on the phone */
     font-size: inherit;         /* the footer's 13px, not the 10px the facts had next to the text */
     line-height: inherit;
     display: flex;

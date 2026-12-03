@@ -14,7 +14,7 @@
     <script src="js/project-nav.js" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js"></script> <!-- page slide between HOME and ABOUT -->
 </head>
-<body class="no-scroll"> <!-- "no-scroll": only the full-screen video, the page doesn't scroll -->
+<body>
 
     <nav class="nav">
         <a href="index.html" data-de="START">HOME</a>
@@ -43,11 +43,40 @@
         <a href="about.html" data-de="ÜBER MICH">ABOUT</a>
     </nav>
 
-    <!-- THE ONLY THING ON THIS PAGE: the full-screen video -->
+    <!-- FIRST VIDEO: full screen, muted -->
     <!-- turned -1.5deg; --zoom 1.06 makes it just big enough that no empty corners show (also on phones) -->
     <div class="image-1 turned" style="--turn: -1.5deg; --zoom: 1.06; overflow: hidden">
     <video src="rightdata/MarinoBarengo-CMY-2.mp4" autoplay muted loop playsinline></video>
     </div>
+
+  <!-- GALLERY: every image gets one of these classes
+         single = alone in its row: 4 of 6 columns, centered
+         pair   = two next to each other in the same height, nothing cropped
+                  (--r = width / height of each picture, --r-sum = both added up)
+       Rows simply follow the order below. -->
+  <div class="gallery rows">
+    <img class="single" src="rightdata/cmyprojectpage290x210mm04.webp" alt="CMY - pattern">
+    <div class="pair" style="--r-sum: 1.426">
+      <img style="--r: 0.713" src="rightdata/cmyprojectpage290x210mm02.webp" alt="CMY - blossoms">
+      <img style="--r: 0.713" src="rightdata/cmyprojectpage290x210mm03.webp" alt="CMY - lily">
+    </div>
+    <img class="single" src="rightdata/cmyprojectpage290x210mm05.webp" alt="CMY - pipes">
+  </div>
+
+  <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
+       One line per <span>. data-de = the German version (leave it out if it is the same).
+       FORMAT: width × height in mm - "×" is the real multiplication sign, not the letter x -->
+  <footer class="project-footer">
+    <div class="project-facts">
+      <span>148 × 210 mm</span>
+      <span data-de="POSTKARTEN">POSTCARDS</span>
+      <span>2025</span>
+    </div>
+    <div class="project-collaborators">
+      <span data-de="MITARBEIT">COLLABORATOR</span>
+      <span>SELMA SCHWYTER</span>
+    </div>
+  </footer>
 
 </body>
 </html>
