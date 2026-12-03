@@ -784,6 +784,21 @@ html{
     max-width: none;
 }
 
+/* PHONE: the first video / image is as wide as the screen (100vw) and as tall as its own format makes it -
+   not cropped to fill the screen's height. (Rotations and zooms stay, cut off at its edges.) */
+@media (max-width: 600px){
+    .image-1:not(.type-area){
+        width: 100vw;
+        height: auto;
+        overflow: hidden;
+    }
+    .image-1:not(.type-area):not(.turned-90):not(.framed):not(.trim-right) video,
+    .image-1:not(.type-area):not(.turned-90):not(.framed):not(.trim-right) img{
+        height: auto;
+        object-position: 50% 50% !important;   /* nothing is cropped, so no shifting either (Cancerous) */
+    }
+}
+
 /* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
 /* Same 6 columns as the gallery. A paragraph is never wider than 3 of the 6 columns
    and sits in the middle of the page (3 columns can't start on a column line when

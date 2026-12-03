@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cxymwo</title>
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
-  <script src="js/glitch-sound.js" defer></script> <!-- glitch noise of the dropdown -->
+  <script src="js/glitch-sound.js?v=2" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js?v=4" defer></script>
   <script src="js/cursor.js" defer></script> <!-- black square cursor -->
   <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
@@ -77,6 +77,13 @@
       color: white;
       mix-blend-mode: difference;  /* readable on pictures too, like the nav */
       pointer-events: none;
+    }
+    /* small screen: in the middle of the screen (keep 600px the same as STRAIGHT_AT in the script) */
+    @media (max-width: 600px) {
+      .scroll-hint {
+        top: calc(50% - 9.5px);    /* half of its own height (19px) */
+        bottom: auto;
+      }
     }
     .scroll-hint.in  { animation: title-glitch-in 0.5s steps(1) both; }
     .scroll-hint.out { animation: title-glitch-out 0.4s steps(1) both; }
@@ -199,8 +206,7 @@
     const PHONE_TOP = 1;         // row of the first box
     const PHONE_ABOVE = 2;       // how many boxes above the big picture
     const PHONE_PREVIEW_TOP = 124; // px: the big picture starts at least this far down (room for nav + caption)
-    const PHONE_BOTTOM = 2.5;    // rows kept free of boxes at the bottom (SOUND / MUTE and EN / DE sit there)
-    const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen below a picture this wide (width / height)
+    const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen (and leave over its bottom edge) below a picture this wide (width / height)
     let phonePreview = null;     // the big preview's spot (phone only)
 
     // (not called "top"/"left": the browser already uses those names)
@@ -271,11 +277,11 @@
       const previewH = Math.max(4, rows - previewTop - left);       // tallest a picture may get
 
       spots.length = 0;
-      spots.push({ col: left, row: -3, w: 1, h: 1 });               // start: hidden above the top
+      spots.push({ col: left, row: Math.min(first - L_GAP, -SMALL_MAX_H), w: 1, h: 1 });   // start: hidden just above the top
       for (let i = 0; i < PHONE_ABOVE; i++) spots.push({ col: left, row: first + i * L_GAP, w: 1, h: 1 });
       phonePreview = { col: left, row: previewTop, w: previewW, h: previewH, fromTop: true };   // the big preview (no "centre": its left edge stays on the line)
       const at = spots.push(phonePreview) - 1;
-      for (let r = previewTop + previewW / PHONE_FLAT + 1; r + SMALL_MAX_H <= rows - PHONE_BOTTOM; r += L_GAP) {
+      for (let r = previewTop + previewW / PHONE_FLAT + 1; r <= rows + 2 * L_GAP; r += L_GAP) {
         spots.push({ col: left, row: r, w: 1, h: 1 });              // the line goes on below it
       }
       spots.push({ col: left, row: rows + 3, w: 1, h: 1 });         // end: off the bottom edge
@@ -286,17 +292,25 @@
       AHEAD = COUNT - 1 - at;   // the boxes below the preview count too
     }
 
-    // PHONE, every frame: the boxes below the preview make room for the picture's height
+    // PHONE, every frame: where the line below the big picture sits. It's worked out from box to box,
+    // so the gaps always keep the rule (a new box every L_GAP cells, 1 empty cell around the big picture) -
+    // also while a picture grows into the preview and the one before it shrinks back into the line,
+    // and all the way out over the bottom edge.
+    let phoneTops = [];   // row of the picture leaving the preview, then of every box below it
     function placeBelowPreview() {
       const at = spots.indexOf(phonePreview);
-      const rows = innerHeight / CELL;
-      const frame = current + AHEAD, a = Math.floor(frame);
-      const heightOf = (f) => sizeIn(phonePreview, aspectOf(f)).h;
-      const h = mix(heightOf(a), heightOf(a + 1), frame - a);       // between two pictures: in between
-      for (let i = at + 1; i < spots.length - 1; i++) {
-        const row = phonePreview.row + h + 1 + (i - at - 1) * L_GAP;
-        // no room left above the bottom corners: off the screen
-        spots[i].row = row + SMALL_MAX_H <= rows - PHONE_BOTTOM ? row : rows + 3;
+      const above = spots[at - 1];
+      const frame = current + AHEAD, a = Math.floor(frame), t = frame - a;
+      const big = (f) => sizeIn(phonePreview, aspectOf(f)).h;
+      const small = (f) => sizeIn(above, aspectOf(f)).h;
+      // the picture growing into the preview (a + 1), the one leaving it (a), the line below
+      const growing = mix(above.row, phonePreview.row, t) + mix(small(a + 1), big(a + 1), t);
+      const leaving = growing + mix(L_GAP - small(a + 1), 1, t);
+      phoneTops = [leaving];
+      let row = leaving + mix(big(a), small(a), t) + mix(1, L_GAP - small(a), t);
+      for (let i = at + 1; i < spots.length; i++, row += L_GAP) {
+        phoneTops.push(row);
+        spots[i].row = i === spots.length - 1 ? Math.max(row, innerHeight / CELL + 3) : row;
       }
     }
     const SMALL_MAX_H = 1.5; // a small box is never taller than this (75px on a wide screen) - very tall pictures get narrower instead
@@ -805,6 +819,9 @@
         const next = from === COUNT - 1 ? spots[from] : spots[from + 1];
         const aspect = aspectOf(box.frame); // this box's picture format
         let goal = toPixels(spots[from], next, t, aspect);
+        // phone, from the big picture on: the line keeps its gaps (placeBelowPreview)
+        const below = isPhone() ? from - spots.indexOf(phonePreview) : -1;
+        if (below >= 0) goal.y = phoneTops[below] * CELL;
 
         // WIGGLE: sway the beginning of the path while scrolling.
         //   reach: 1 at the top of the L, fading to 0 at the corner
@@ -873,7 +890,8 @@
         // hurry back in, so no spot in the snake stays empty.
         const offScreen = box.x > innerWidth || box.y > innerHeight || box.y + box.h < 0;
         // (over the top edge it slides out visibly instead - EXIT_TOP)
-        const follow = leavingTop ? EXIT_TOP : leaving || offScreen ? EXIT : 0.15 * (1 - TRAIL * back) * loose;
+        // (phone: every box sits exactly on the line - "current" already glides - so the gaps never change)
+        const follow = isPhone() ? 1 : leavingTop ? EXIT_TOP : leaving || offScreen ? EXIT : 0.15 * (1 - TRAIL * back) * loose;
         box.x = mix(box.x, goal.x, follow);
         box.y = mix(box.y, goal.y, follow);
         box.w = mix(box.w, goal.w, follow);
@@ -887,7 +905,7 @@
         box.el.style.zIndex = 1 + Math.min(8, Math.floor(box.w / CELL));
         box.el.style.width = box.w + 'px';
         box.el.style.height = box.h + 'px';
-        box.el.style.transform = `translate(${box.x}px, ${box.y - distance * CURL * loose}px)`;
+        box.el.style.transform = `translate(${box.x}px, ${box.y - (isPhone() ? 0 : distance * CURL * loose)}px)`;
       });
 
       updateCaption(speed);

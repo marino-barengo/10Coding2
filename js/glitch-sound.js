@@ -142,6 +142,53 @@ window.glitchSound = (() => {
     play(TICK_TIME);
   }
 
+  // ========== TYPING ON THE NOKIA PAGE ==========
+  // Every letter sounds like its key on the phone (A B C = key 2, D E F = key 3, ...):
+  // real phone key tones, two pitches at once - one for the key's row, one for its column.
+  //   space = 0 | new line = # | deleting = * | all other signs = 1
+  const KEY_TIME = 0.09;     // seconds one key sounds
+  const KEY_VOLUME = 0.35;   // how loud (compared to the other sounds)
+  const KEYPAD = ['123', '456', '789', '*0#'];
+  const KEY_ROWS = [697, 770, 852, 941];     // Hz
+  const KEY_COLUMNS = [1209, 1336, 1477];    // Hz
+  const KEY_LETTERS = { 2: 'ABC', 3: 'DEF', 4: 'GHI', 5: 'JKL', 6: 'MNO', 7: 'PQRS', 8: 'TUV', 9: 'WXYZ' };
+
+  function keyFor(char) {
+    if (/\s/.test(char)) return char === '\n' ? '#' : '0';
+    const plain = char.normalize('NFD')[0].toUpperCase();   // Ä sounds like A, É like E ...
+    if (/[0-9*#]/.test(plain)) return plain;
+    return Object.keys(KEY_LETTERS).find((k) => KEY_LETTERS[k].includes(plain)) || '1';
+  }
+  function key(k) {
+    const row = KEYPAD.findIndex((keys) => keys.includes(k));
+    if (row < 0 || muted || !setup()) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    const gate = ctx.createGain();
+    const loud = VOLUME * KEY_VOLUME;
+    gate.gain.setValueAtTime(0, now);
+    gate.gain.linearRampToValueAtTime(loud, now + 0.004);           // tiny fades: no clicking noise
+    gate.gain.setValueAtTime(loud, now + KEY_TIME - 0.01);
+    gate.gain.linearRampToValueAtTime(0, now + KEY_TIME);
+    gate.connect(ctx.destination);
+    [KEY_ROWS[row], KEY_COLUMNS[KEYPAD[row].indexOf(k)]].forEach((pitch) => {
+      const osc = ctx.createOscillator();
+      osc.frequency.value = pitch;
+      osc.connect(gate);
+      osc.start(now);
+      osc.stop(now + KEY_TIME + 0.01);
+    });
+  }
+  // "input" (not "keydown"): also works with the keyboards on phones
+  document.addEventListener('input', (e) => {
+    if (!e.target.closest('.type-tester')) return;
+    const type = e.inputType || '';
+    if (type.startsWith('delete')) return key('*');
+    if (type === 'insertParagraph' || type === 'insertLineBreak') return key('#');
+    if (e.data) key(keyFor([...e.data].pop()));
+    else if (type.startsWith('insert')) key('1');                   // pasted
+  });
+
   // ========== WHICH BUTTON PLAYS WHICH SOUND ==========
   //   [ what you click (CSS selector),   name of the sound in SOUNDS above ]
   // To give something else a sound: add a line. To change a button's sound: change the name.
@@ -201,6 +248,7 @@ window.glitchSound = (() => {
     close: () => play(CLOSE_TIME),
     confirm,
     lengthOf,
+    key,
     tick,
   };
 })();
