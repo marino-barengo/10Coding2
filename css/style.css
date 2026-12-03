@@ -863,6 +863,16 @@ html{
     font-size: 14.4px;           /* all texts that aren't in caps */
     line-height: 20px;
 }
+/* SLIM SCREENS: 5 of the 6 columns wide (instead of 3) */
+@media (max-width: 899.98px){
+    .project-text p,
+    .project-body{
+        max-width: calc((100% - 50px) / 6 * 5 + 40px);   /* (row - 5 gaps) / 6 * 5 + 4 gaps */
+    }
+    .project-body p{
+        max-width: none;             /* fills the text block */
+    }
+}
 /* CAPTION: one sentence above the text, one empty line between them */
 .project-caption{
     margin-bottom: 20px !important;
