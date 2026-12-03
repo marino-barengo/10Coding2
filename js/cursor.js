@@ -15,6 +15,7 @@
     '.grid-gallery > *',           // the thumbnails on ?#@!+/
     '.scrollbar',                  // the drawn scrollbar
     '.size-control',
+    '.doll img',                   // the ragdoll on about
   ].join(',');
 
   const square = document.createElement('div');

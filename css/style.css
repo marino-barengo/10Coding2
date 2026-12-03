@@ -811,6 +811,35 @@ html{
     }
 }
 
+/* ---------- RAGDOLL (about page, js/doll.js) ---------- */
+/* a layer over the whole page; only the body parts can be touched */
+.doll{
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;                 /* height: set by the script (the page's height) */
+    overflow: hidden;
+    z-index: 5;                  /* above the text, below the nav */
+    pointer-events: none;
+}
+.doll img{
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: none;          /* dragging a part doesn't scroll the page */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    -webkit-touch-callout: none;
+    will-change: transform;
+}
+.doll.dragging img{
+    cursor: grabbing;
+}
+
 /* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
 /* Same 6 columns as the gallery. A paragraph is never wider than 3 of the 6 columns
    and sits in the middle of the page (3 columns can't start on a column line when
@@ -1177,6 +1206,7 @@ body.brightened .grid-gallery > *,
 body.brightened .box,
 body.brightened .preview-caption,
 body.brightened .about,
+body.brightened .doll,
 body.brightened .nokia-stage{
     filter: contrast(calc(1 - 0.55 * var(--exposure, 0)))
             brightness(calc(1 + 1.8 * var(--exposure, 0)));
