@@ -1962,6 +1962,12 @@ html.title-arrive .nav .swap-new{
         top: auto;
         bottom: 15px;
     }
+    /* about page: CV sits one row above SOUND / MUTE, INSTAGRAM one row above EN / DE
+       (15px edge + 19px box + 4px gap, like between SOUND and MUTE) */
+    .cv,
+    .bottom-links{
+        bottom: 38px;
+    }
 }
 
 /* PHONE: the project pages' images are never next to each other - always one below the other,
