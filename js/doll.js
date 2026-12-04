@@ -45,6 +45,27 @@ const DOLL = {
   GESTURES: true,     // false = it only stands and walks
   GESTURE_WAIT: [1.5, 4], // seconds between two of them (shortest, longest)
   HEAD_MOVE: 14,      // how much the head moves by itself all the time (units, 0 = still)
+  // FACES (rightdata/doll/head*.webp): which head it wears. The first rule that fits wins:
+  //   1. held at the lower torso / groin -> GROIN      2. held and moved gently -> GENTLE
+  //   3. getting up -> STANDING_UP                     4. moving its arms by itself -> ARMS
+  //   5. not touched for a while -> BORED              6. otherwise -> NORMAL
+  FACES: {
+    NORMAL: 'head2',
+    GENTLE: 'head5',
+    GROIN: 'head',
+    STANDING_UP: 'head3',
+    BORED: 'head6',
+    ARMS: 'head4',
+  },
+  GROIN_FROM: 0.6,    // the torso counts as "lower torso" from here down (0 = neck, 1 = hips) ...
+  GROIN_THIGH: 0.25,  // ... and the top of the thighs up to here (0 = hip, 1 = knee)
+  GENTLE_SPEED: 350,  // held and moved slower than this (units per second) = gentle (the body is 865 units tall)
+  GENTLE_AFTER: 0.4,  // seconds it has to be gentle before the face changes (so a quick grab doesn't count)
+  BORED_AFTER: 20,    // seconds without being touched before it gets bored
+  VERY_BORED_AFTER: 45, // seconds without being touched before it's REALLY bored: now and then it pulls other faces
+  FIDGET_WAIT: [1.5, 4],  // ... seconds of the bored face between two of them (shortest, longest)
+  FIDGET_SHOW: [0.5, 1.4], // ... seconds each other face stays (shortest, longest)
+  FACE_HOLD: 0.3,     // seconds a face stays at least (so it doesn't flicker)
 };
 
 function makeDoll(framed = false) {
@@ -104,7 +125,7 @@ function makeDoll(framed = false) {
   if (!framed) document.body.appendChild(layer);
   const parts = PARTS.map((part) => {
     const el = document.createElement('img');
-    el.src = `rightdata/doll/${part.file}.webp`;
+    el.src = `rightdata/doll/${part.file === 'head' ? DOLL.FACES.NORMAL : part.file}.webp`;
     el.alt = '';
     el.draggable = false;
     if (part.clip) el.style.clipPath = `inset(${part.clip})`;
@@ -215,18 +236,26 @@ function makeDoll(framed = false) {
         part, id: e.pointerId, ...at,
         along: ((at.x - a.x) * dx + (at.y - a.y) * dy) / (len * len),     // where on the bone it's held
         across: (-(at.x - a.x) * dy + (at.y - a.y) * dx) / len,
+        speed: 0, movedAt: performance.now(), gentle: 0,                  // for the faces: how fast it's moved
       };
+      touchedAt = performance.now();
       layer.classList.add('dragging');
       letGo();
       stand.fails = 0;
       wake();
     });
     part.el.addEventListener('pointermove', (e) => {
-      if (grab && grab.id === e.pointerId) Object.assign(grab, toUnits(e));
+      if (!grab || grab.id !== e.pointerId) return;
+      const at = toUnits(e), now = performance.now(), dt = Math.max(1, now - grab.movedAt) / 1000;
+      const speed = Math.hypot(at.x - grab.x, at.y - grab.y) / dt;
+      grab.speed = grab.speed * 0.8 + speed * 0.2;   // smoothed
+      grab.movedAt = now;
+      Object.assign(grab, at);
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) =>
       part.el.addEventListener(type, (e) => {
         if (!grab || grab.id !== e.pointerId) return;
+        touchedAt = performance.now();
         grab = null;
         layer.classList.remove('dragging');
       }));
@@ -562,6 +591,52 @@ function makeDoll(framed = false) {
       el.style.transform = `translate(${(A.x - (a[0] - box[0])) * scale}px, ${(A.y - (a[1] - box[1])) * scale}px) rotate(${turn}rad)`;
     }
   }
+
+  // ---------- FACES ----------
+  // Which head it wears (rules: FACES at the top). Checked 10 times a second.
+  let touchedAt = performance.now();   // the last time someone held it
+  const headPart = parts.find((part) => part.file === 'head');
+  const faceSrc = (name) => `rightdata/doll/${name}.webp`;
+  Object.values(DOLL.FACES).forEach((name) => { new Image().src = faceSrc(name); });   // load them all now: no blink when it changes
+  const ARMS_GESTURES = ['wave', 'stretch', 'shrug', 'scratch', 'hips'];   // the ones that move the arms
+  let face = DOLL.FACES.NORMAL, faceSince = 0;
+  // REALLY BORED: the bored face, and now and then a random other one for a moment
+  const fidgeting = { face: null, until: 0, next: 0 };
+  const within = ([lo, hi]) => (lo + Math.random() * (hi - lo)) * 1000;
+  function fidget(now) {
+    if (fidgeting.face && now < fidgeting.until) return fidgeting.face;
+    if (fidgeting.face) { fidgeting.face = null; fidgeting.next = now + within(DOLL.FIDGET_WAIT); }
+    if (!fidgeting.next) fidgeting.next = now + within(DOLL.FIDGET_WAIT);
+    if (now < fidgeting.next) return DOLL.FACES.BORED;
+    const others = Object.values(DOLL.FACES).filter((name) => name !== DOLL.FACES.BORED);
+    fidgeting.face = others[(Math.random() * others.length) | 0];
+    fidgeting.until = now + within(DOLL.FIDGET_SHOW);
+    return fidgeting.face;
+  }
+  function chooseFace() {
+    const now = performance.now(), F = DOLL.FACES;
+    let want = F.NORMAL;
+    if (grab) {
+      // no new movement for a moment: it's held still
+      if (now - grab.movedAt > 80) grab.speed *= 0.6;
+      grab.gentle = grab.speed < DOLL.GENTLE_SPEED ? grab.gentle + 0.1 : 0;
+      const { file } = grab.part, along = grab.along;
+      const groin = (file === 'torso' && along >= DOLL.GROIN_FROM) ||
+                    (file.startsWith('upper') && file.endsWith('leg') && along <= DOLL.GROIN_THIGH);
+      if (groin) want = F.GROIN;
+      else if (grab.gentle >= DOLL.GENTLE_AFTER) want = F.GENTLE;
+    } else if (stand.on && !stand.up) want = F.STANDING_UP;
+    else if (ARMS_GESTURES.includes(gesture.name)) want = F.ARMS;
+    else if (now - touchedAt > DOLL.VERY_BORED_AFTER * 1000) want = fidget(now);
+    else if (now - touchedAt > DOLL.BORED_AFTER * 1000) want = F.BORED;
+    // not really bored (any more): start the random faces from scratch next time
+    if (now - touchedAt <= DOLL.VERY_BORED_AFTER * 1000) Object.assign(fidgeting, { face: null, until: 0, next: 0 });
+    if (want === face || now - faceSince < DOLL.FACE_HOLD * 1000) return;
+    face = want;
+    faceSince = now;
+    headPart.el.src = faceSrc(face);
+  }
+  setInterval(chooseFace, 100);
 
   // ---------- EVERY FRAME (sleeps while nothing moves) ----------
   let running = false, last = 0, left = 0, quiet = 0;
