@@ -1885,3 +1885,21 @@ html.title-arrive .nav .swap-new{
         width: 100%;
     }
 }
+
+/* ---------- LINK IN A TEXT (e.g. "Fachklasse Grafik Luzern" on about.html) ----------
+   <a class="text-link" href="https://..." target="_blank" rel="noopener">...</a>
+   same colour as the text, thin underline, flickers on hover like INSTAGRAM */
+.text-link{
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.15em;
+}
+.text-link:focus-visible{
+    outline: 1px solid currentColor;
+}
+@media (hover: hover){
+    .text-link:hover{
+        animation: flicker 0.2s steps(1) infinite;
+    }
+}

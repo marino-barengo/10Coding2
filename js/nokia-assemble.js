@@ -50,8 +50,10 @@
       // in the row: evenly spread over the width (5 parts -> centres at 10%, 30%, 50%, 70%, 90%)
       const rowX = ((i + 0.5) / parts.length) * W;
       const x = mix(rowX, W / 2, join);
-      img.style.width = +img.dataset.w * unit + 'px';
-      img.style.height = +img.dataset.h * unit + 'px';
+      // data-scale: this part drawn smaller / bigger than its real size (e.g. 0.88 = 88%), so it fits inside the cover
+      const scale = +(img.dataset.scale || 1);
+      img.style.width = +img.dataset.w * unit * scale + 'px';
+      img.style.height = +img.dataset.h * unit * scale + 'px';
       img.style.transform = `translate(${x}px, ${H / 2}px) translate(-50%, -50%)`;
       // parts with data-fade (the back cover) disappear while they come together
       const fade = img.hasAttribute('data-fade') ? 1 - join : 1;

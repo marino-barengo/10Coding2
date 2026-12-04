@@ -6,7 +6,7 @@
     <title>NOKIA 3410</title>
     <link rel="icon" href="favicon-1.svg" type="image/svg+xml">
     <script src="js/favicon.js?v=3" data-squares="1"></script> <!-- tab icon, glitches now and then -->
-    <link rel="stylesheet" href="css/style.css?v=21">
+    <link rel="stylesheet" href="css/style.css?v=22">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown -->
     <script src="js/nav.js?v=6" defer></script>
@@ -123,11 +123,12 @@
   <!-- THE PHONE COMES TOGETHER WHILE SCROLLING (js/nokia-assemble.js, "NOKIA ASSEMBLY" in style.css)
        First the single parts in a row, then while you scroll they slide into the middle,
        on top of each other, and turn into the assembled phone (data/NokiaTogether.svg).
-       data-h = the height of each SVG (from its viewBox), so the parts keep their sizes to each other. -->
+       data-h = the height of each SVG (from its viewBox), so the parts keep their sizes to each other.
+       data-scale = draw this part smaller (or bigger) than that, e.g. 0.88 = 88% (the circuit board, so it fits inside the pink cover). -->
   <section class="nokia-assembly">
     <div class="nokia-stage">
       <img class="nokia-part" src="data/Nokia_Color_8.svg" data-w="140.92" data-h="322.78" alt="Front cover">
-      <img class="nokia-part" src="data/Nokia_Color_4.svg" data-w="133.34" data-h="320.76" alt="Circuit board">
+      <img class="nokia-part" src="data/Nokia_Color_4.svg" data-w="133.34" data-h="320.76" data-scale="0.88" alt="Circuit board">
       <img class="nokia-part" src="data/Nokia_Color_5.svg" data-w="118.3"  data-h="312.95" alt="Keypad layer">
       <img class="nokia-part" src="data/Nokia_Color_6.svg" data-w="121.83" data-h="308.6"  alt="Key frame">
       <!-- data-fade: this part fades out while the parts come together (invisible once they overlap) -->
@@ -135,7 +136,7 @@
       <img class="nokia-together" src="data/NokiaTogether.svg" data-w="178.81" data-h="415.47" alt="Nokia 3410, all parts together">
     </div>
   </section>
-  <script src="js/nokia-assemble.js"></script>
+  <script src="js/nokia-assemble.js?v=2"></script>
 
   <!-- FOOTER: the facts about the project, at the very bottom of the page (it scrolls, it doesn't stick).
        One line per <span>. data-de = the German version (leave it out if it is the same).
