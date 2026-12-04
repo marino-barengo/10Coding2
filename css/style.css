@@ -908,6 +908,12 @@ html{
         max-width: none;             /* fills the text block */
     }
 }
+/* ZOOM: a picture with style="--zoom: 1.2" is shown 1.2x bigger inside its own frame - the edges
+   are cut off, the frame keeps its size and place (1 = normal) */
+.gallery img[style*="--zoom"]{
+    transform: scale(var(--zoom));
+    clip-path: inset(calc((1 - 1 / var(--zoom)) * 50%));
+}
 /* CAPTION: one sentence above the text, one empty line between them */
 .project-caption{
     margin-bottom: 20px !important;

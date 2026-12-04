@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cxymwo</title>
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
   <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js?v=5" defer></script>
@@ -356,11 +356,13 @@
       // NEVER EAT SOGGY WAFFLES
       9:  { src: 'data/NESW27.webp', link: 'nevereatsoggywaffles.html', text: '' },
       45: { src: 'rightdata/neswprojectpage.webp', link: 'nevereatsoggywaffles.html', text: '' },
-      72: { src: 'rightdata/neswprojectpage02.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      72: { src: 'rightdata/neswprojectpage02.webp', link: 'nevereatsoggywaffles.html', text: '', zoom: 1.2 },
       63: { src: 'data/NESW03.webp', link: 'nevereatsoggywaffles.html', text: '' },
       99: { src: 'data/NESW12.webp', link: 'nevereatsoggywaffles.html', text: '' },
       41: { src: 'data/LondonZeichnung.webp', link: 'nevereatsoggywaffles.html', text: '' },
       44: { src: 'data/home01.webp', link: 'nevereatsoggywaffles.html', text: '' },
+      49: { src: 'rightdata/Komposition.webp', link: 'nevereatsoggywaffles.html', category: 'SKETCH', categoryDe: 'SKIZZE' },   // sketch, not on the NESW page itself
+      28: { src: 'rightdata/MarinoBarengo-NESW-23.webp?v=2', link: 'nevereatsoggywaffles.html', text: '', zoom: 1.2 },   // zoom: shown 20% bigger in its box
       // TRAFFIC JAM
       96: { src: 'data/trafficjam04.webp', link: 'trafficjam.html', text: '' },
       98: { src: 'data/Bus3D.webp', link: 'trafficjam.html', text: '' },
@@ -892,7 +894,7 @@
             box.el.style.background = image.background || '#ececec';
           } else if (image) {
             // this frame has a picture: the box has its format, so it shows completely
-            box.el.style.background = `url("${image.src}") center / cover no-repeat`;
+            box.el.style.background = `url("${image.src}") center / ${image.zoom ? image.zoom * 100 + '%' : 'cover'} no-repeat`;
           } else {
             // no picture: coloured box like before
             box.el.style.background = `hsl(${(frame * 360) / TOTAL}, 60%, 60%)`;
