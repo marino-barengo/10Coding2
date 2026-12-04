@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ABOUT</title>
-    <link rel="stylesheet" href="css/style.css?v=14">
+    <link rel="stylesheet" href="css/style.css?v=15">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js?v=4" defer></script> <!-- glitch noise of the dropdown + SOUND / MUTE -->
     <script src="js/nav.js?v=5" defer></script>
@@ -60,11 +60,33 @@
         <p lang="de">Ich bin Marino, 20 Jahre alt und studiere im fünften Semester an der Fachklasse Grafik Luzern. Mir ist wichtig, dass Grafikdesign nicht nur spannend aussieht, sondern auch eine Geschichte erzählt. Ich bin ein neugieriger Mensch, der gerne dazulernt und seine Fähigkeiten in der visuellen Kommunikation ständig weiterentwickelt. Besonders interessieren mich Motion Graphics und interaktive Medien. Ausserdem experimentiere ich gerne mit Materialien und probiere verschiedene Techniken im analogen Gestalten aus. In meinem ersten Praktikum möchte ich meine Fähigkeiten erweitern und lernen, meine Ideen noch präziser in visuelle Ergebnisse umzusetzen.</p>
 
         <!-- CAPTION below the text: one short sentence (lang="en" English, lang="de" German) -->
-        <p class="project-caption below" lang="en">SKILLS: Photoshop, InDesign, Illustrator, After Effects, Lightroom Classic, Figma, Glyphs, Visual Studio Code</p>
-        <p class="project-caption below" lang="de">SKILLS: Photoshop, InDesign, Illustrator, After Effects, Lightroom Classic, Figma, Glyphs, Visual Studio Code</p>
-
-        <p class="project-caption below" lang="en">LANGUAGES: German (Mothertongue), English (C1), French (B1)</p>
-        <p class="project-caption below" lang="de">SPRACHEN: Deutsch (Muttersprache), Englisch (C1), Französisch (B1)</p>
+        <!-- SKILLS / LANGUAGES: two lists next to each other, one line per <span>.
+             The heading is in caps, the rest as written. lang="en" / lang="de" = English / German -->
+        <div class="about-lists">
+            <div>
+                <span>SKILLS</span>
+                <span>Photoshop</span>
+                <span>InDesign</span>
+                <span>Illustrator</span>
+                <span>After Effects</span>
+                <span>Lightroom Classic</span>
+                <span>Visual Studio Code</span>
+                <span>Figma</span>
+                <span>Glyphs</span>
+            </div>
+            <div lang="en">
+                <span>LANGUAGES</span>
+                <span>German (Native)</span>
+                <span>English (C1)</span>
+                <span>French (B1)</span>
+            </div>
+            <div lang="de">
+                <span>SPRACHEN</span>
+                <span>Deutsch (Muttersprache)</span>
+                <span>Englisch (C1)</span>
+                <span>Französisch (B1)</span>
+            </div>
+        </div>
     </div>
 
 </body>

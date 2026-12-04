@@ -863,6 +863,32 @@ html{
     font-size: 14.4px;           /* all texts that aren't in caps */
     line-height: 20px;
 }
+/* ABOUT: SKILLS and LANGUAGES as two lists next to each other, under the text (one empty line above).
+   Same width as the text; the second list starts one column of the text block further right
+   (desktop: the text is 3 columns, so 1 of them | slim screens: 5 columns, 2 of them | phones: half). */
+.about-lists{
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 100%;
+    max-width: calc((100% - 50px) / 2 + 20px);
+    margin-top: 20px;
+    display: grid;
+    grid-template-columns: calc((100% - 20px) / 3 + 10px) 1fr;
+    font-family: Helvetica, sans-serif;
+    font-size: 14.4px;
+    line-height: 20px;
+}
+.about-lists > div{ display: flex; flex-direction: column; }
+.about-lists span:first-child{ font-size: 13px; }   /* the heading: caps text size */
+@media (max-width: 899.98px){
+    .about-lists{
+        max-width: calc((100% - 50px) / 6 * 5 + 40px);
+        grid-template-columns: calc((100% - 40px) / 5 * 2 + 20px) 1fr;
+    }
+}
+@media (max-width: 600px){
+    .about-lists{ grid-template-columns: 1fr 1fr; }
+}
 /* SLIM SCREENS: 5 of the 6 columns wide (instead of 3) */
 @media (max-width: 899.98px){
     .project-text p,
