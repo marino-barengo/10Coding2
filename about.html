@@ -6,13 +6,13 @@
     <title>ABOUT</title>
     <link rel="icon" href="favicon-3.svg" type="image/svg+xml">
     <script src="js/favicon.js?v=3" data-squares="3"></script> <!-- tab icon, glitches now and then -->
-    <link rel="stylesheet" href="css/style.css?v=24">
+    <link rel="stylesheet" href="css/style.css?v=27">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown + SOUND / MUTE -->
     <script src="js/nav.js?v=6" defer></script>
     <script src="js/cursor.js?v=2" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
-    <script src="js/project-nav.js?v=6" defer></script> <!-- previous / next page -->
+    <script src="js/project-nav.js?v=7" defer></script> <!-- previous / next page -->
     <script src="js/doll.js?v=11" defer></script> <!-- the ragdoll -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar (phones: the page scrolls) -->
     <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
@@ -62,33 +62,6 @@
         <p lang="de">Ich bin Marino, 20 Jahre alt und studiere im fünften Semester an der <a class="text-link" href="https://fachklassegrafik.ch" target="_blank" rel="noopener">Fachklasse Grafik Luzern</a>. Mir ist wichtig, dass Grafikdesign nicht nur spannend aussieht, sondern auch eine Geschichte erzählt. Ich bin ein neugieriger Mensch, der gerne dazulernt und seine Fähigkeiten in der visuellen Kommunikation ständig weiterentwickelt. Besonders interessieren mich Motion Graphics und interaktive Medien. Ausserdem experimentiere ich gerne mit Materialien und probiere verschiedene Techniken im analogen Gestalten aus. In meinem ersten Praktikum möchte ich meine Fähigkeiten erweitern und lernen, meine Ideen noch präziser in visuelle Ergebnisse umzusetzen.</p>
 
         <!-- CAPTION below the text: one short sentence (lang="en" English, lang="de" German) -->
-        <!-- SKILLS / LANGUAGES: two lists next to each other, one line per <span>.
-             The heading is in caps, the rest as written. lang="en" / lang="de" = English / German -->
-        <div class="about-lists">
-            <div>
-                <span>SKILLS</span>
-                <span>Photoshop</span>
-                <span>InDesign</span>
-                <span>Illustrator</span>
-                <span>After Effects</span>
-                <span>Lightroom Classic</span>
-                <span>Visual Studio Code</span>
-                <span>Figma</span>
-                <span>Glyphs</span>
-            </div>
-            <div lang="en">
-                <span>LANGUAGES</span>
-                <span>German (Native)</span>
-                <span>English (C1)</span>
-                <span>French (B1)</span>
-            </div>
-            <div lang="de">
-                <span>SPRACHEN</span>
-                <span>Deutsch (Muttersprache)</span>
-                <span>Englisch (C1)</span>
-                <span>Französisch (B1)</span>
-            </div>
-        </div>
     </div>
 
     <!-- LINKS AT THE BOTTOM: centred, look and behave like the nav (css "BOTTOM LINKS").
@@ -99,7 +72,70 @@
         <span class="find-me" data-type-en="FIND ME ON" data-type-de="FINDE MICH AUF"></span>
         <a href="https://www.instagram.com/cxymwo?utm_source=ig_web_button_share_sheet&amp;avpt=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener">INSTAGRAM</a>
     </div>
+
+    <!-- CV: bottom left, opens upwards like the PROJECTS dropdown (css "CV", script below).
+         One <li> per line:
+           <li class="cv-head"><span>HEADING</span></li>                           = a heading (empty row above it)
+           <li><span class="cv-year">2023–2027</span><span class="cv-text">...</span></li> = an entry
+         Two languages: give a span lang="en" / lang="de" (like the text above). -->
+    <div class="cv">
+        <ul class="cv-list" id="cv-list">
+            <li class="cv-head"><span lang="en">EDUCATION</span><span lang="de">AUSBILDUNG</span></li>
+            <li><span class="cv-year">2024–2026</span><span class="cv-text">Fachklasse Grafik Luzern</span></li>
+            <li><span class="cv-year">2022–2024</span><span class="cv-text">Kunstschule Luzern</span></li>
+            <li class="cv-head"><span>SKILLS</span></li>
+            <li><span class="cv-text">Photoshop</span></li>
+            <li><span class="cv-text">InDesign</span></li>
+            <li><span class="cv-text">Illustrator</span></li>
+            <li><span class="cv-text">After Effects</span></li>
+            <li><span class="cv-text">Lightroom Classic</span></li>
+            <li><span class="cv-text">Figma</span></li>
+            <li><span class="cv-text">Glyphs</span></li>
+            <li><span class="cv-text">Visual Studio Code</span></li>
+            <li class="cv-head"><span lang="en">LANGUAGES</span><span lang="de">SPRACHEN</span></li>
+            <li><span class="cv-year" lang="en">German</span><span class="cv-year" lang="de">Deutsch</span><span class="cv-text" lang="en">Native</span><span class="cv-text" lang="de">Muttersprache</span></li>
+            <li><span class="cv-year" lang="en">English</span><span class="cv-year" lang="de">Englisch</span><span class="cv-text">C1</span></li>
+            <li><span class="cv-year" lang="en">French</span><span class="cv-year" lang="de">Französisch</span><span class="cv-text">B1</span></li>
+        </ul>
+        <button class="cv-toggle" aria-expanded="false" aria-controls="cv-list">CV</button>
+    </div>
+
     <script>
+      // CV: click opens / closes it (with the PROJECTS dropdown's animation and glitch noise).
+      // A click anywhere else or Escape closes it too.
+      (() => {
+        const CLOSE_TIME = 650;   // ms - same as the closing animation in style.css
+        const cv = document.querySelector('.cv');
+        const toggle = cv.querySelector('.cv-toggle');
+        const items = [...cv.querySelectorAll('.cv-list li')];
+        // timing per entry: opening starts at the one nearest CV, closing at the top one
+        items.forEach((li, i) => {
+          const fromBottom = items.length - 1 - i;
+          li.style.setProperty('--delay', (0.3 + fromBottom * 0.03).toFixed(2) + 's');
+          li.style.setProperty('--close-delay', Math.min(i * 0.02, 0.2).toFixed(2) + 's');
+        });
+        let timer = null;
+        function open() {
+          clearTimeout(timer);
+          cv.classList.remove('closing');
+          cv.classList.add('open');
+          toggle.setAttribute('aria-expanded', 'true');
+          if (window.glitchSound) glitchSound.open();
+        }
+        function close() {
+          if (!cv.classList.contains('open') || cv.classList.contains('closing')) return;
+          cv.classList.add('closing');
+          toggle.setAttribute('aria-expanded', 'false');
+          if (window.glitchSound) glitchSound.close();
+          timer = setTimeout(() => cv.classList.remove('open', 'closing'), CLOSE_TIME);
+        }
+        toggle.addEventListener('click', () => {
+          cv.classList.contains('open') && !cv.classList.contains('closing') ? close() : open();
+        });
+        document.addEventListener('click', (e) => { if (!cv.contains(e.target)) close(); });
+        addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+      })();
+
       // click: the black box appears behind the word and it glitches (like the nav), then goes away again
       document.querySelectorAll('.bottom-links a').forEach((a) => a.addEventListener('click', () => {
         a.classList.remove('hit');

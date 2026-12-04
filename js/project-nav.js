@@ -52,7 +52,7 @@
     // which zone is the mouse in? part of the first or last of the 6 columns (like the gallery grid)
     function zoneAt(e) {
       // not over things you can click anyway (nav, language, size slider, links ...)
-      if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .grid-gallery > *, .doll, a, button, input')) return null;
+      if (e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .grid-gallery > *, .doll, .cv, a, button, input')) return null;
       if (document.querySelector('.dropdown[open]')) return null; // dropdown open: no
       // ?#@!+/ page, a picture is clicked big: a click only closes it (js/grid-gallery.js)
       if (document.body.classList.contains('picture-pinned')) return null;
@@ -150,7 +150,7 @@
   addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1) { swipe = null; return; }           // two fingers = zooming
     if (document.querySelector('.dropdown[open]')) { swipe = null; return; }
-    if (e.target.closest && e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .filters, .doll, input')) { swipe = null; return; }
+    if (e.target.closest && e.target.closest('.nav, .lang-toggle, .sound-toggle, .size-control, .scrollbar, .filters, .doll, .cv, input')) { swipe = null; return; }
     const t = e.touches[0];
     swipe = { x: t.clientX, y: t.clientY, time: performance.now() };
   }, { passive: true });

@@ -1005,12 +1005,13 @@
     }
 
     // 6. SCROLL HINT: says SCROLL once everything has appeared, until you scroll.
-    //    Only the first time someone opens the website (remembered in their browser, localStorage).
-    //    To see it again: open index.html?hint
+    //    Wide screens: every time home loads.
+    //    Small screens (phone): only the first time someone opens the website (remembered in their browser, localStorage).
+    //    To see it again on a phone: open index.html?hint
     const HINT_WORD = { en: 'SCROLL', de: 'SCROLLEN' };
     const HINT_REPEAT = 3000;   // ms: it glitches again this often
     function scrollHint() {
-      const always = new URLSearchParams(location.search).has('hint');
+      const always = !isPhone() || new URLSearchParams(location.search).has('hint');
       if ((localStorage.getItem('scrollHintSeen') && !always) || target !== MIN) return;
       localStorage.setItem('scrollHintSeen', '1');
       const hint = document.createElement('div');

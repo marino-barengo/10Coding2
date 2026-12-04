@@ -1521,23 +1521,23 @@ html[data-lang="de"] body [lang="en"]{
 }
 
 /* ---------- BOTTOM LINKS (about page: INSTAGRAM) ---------- */
-/* centred at the bottom, the same look and distances as the nav (15px from the edge, 13px caps).
+/* bottom right corner (like EN / DE at the top right), the same look and distances as the nav (15px from the edge, 13px caps).
    Hover: flicker. Click: black box + glitch for a moment (script in about.html), then the link opens. */
 .bottom-links{
     position: fixed;
-    left: 0;
-    right: 0;
+    left: auto;
+    right: 10px;                    /* same as EN / DE */
     bottom: 15px;
     z-index: 10;                    /* above the ragdoll */
     mix-blend-mode: difference;
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
     pointer-events: none;           /* the empty part doesn't block anything */
 }
 /* the line above the link ("FIND ME ON", typed in by the script in about.html) */
 .bottom-links{
     flex-direction: column;
-    align-items: center;
+    align-items: flex-end;          /* FIND ME ON and INSTAGRAM both end at the right edge */
     gap: 4px;
 }
 .find-me{
@@ -1567,7 +1567,7 @@ html[data-lang="de"] body [lang="en"]{
     font-size: 13px;
     line-height: 15px;
     padding: 2px 4px;               /* box 19px tall, like the nav */
-    margin: 0 var(--nav-gap);
+    margin: 0;
     white-space: nowrap;
 }
 .bottom-links a:focus-visible{
@@ -1588,6 +1588,126 @@ html[data-lang="de"] body [lang="en"]{
    ":hover" too, so the hover flicker can't win. */
 html.leaving .bottom-links a,
 html.leaving .bottom-links a:hover{
+    background: none;
+    color: white;
+    animation: title-glitch-out 0.4s steps(1) both;
+}
+
+/* ---------- CV (about page, bottom left) ---------- */
+/* Works like the PROJECTS dropdown, but grows UP from CV:
+   1. short line into CV   2. vertical line grows upwards   3. each line + entry flickers in (the one nearest CV first)
+   Closing = the same backwards. The script in about.html adds "open" / "closing" and sets each entry's timing. */
+.cv{
+    position: fixed;
+    left: 10px;                     /* same as the page edge: the vertical line sits here */
+    bottom: 15px;                   /* same as INSTAGRAM */
+    padding-left: 12px;             /* the short line from the vertical line to CV */
+    z-index: 10;                    /* above the ragdoll */
+    mix-blend-mode: difference;     /* like the nav: white -> black on the white page */
+}
+.cv-toggle{
+    all: unset;
+    cursor: pointer;
+    display: inline-block;
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;               /* box 19px tall, like the nav */
+}
+.cv-toggle:focus-visible{ outline: 1px solid white; }
+@media (hover: hover){
+    .cv:not(.open) .cv-toggle:hover{ animation: flicker 0.2s steps(1) infinite; }
+}
+/* open: CV gets the box, like PROJECTS */
+.cv.open .cv-toggle{
+    background: white;
+    color: black;
+}
+.cv.open.closing .cv-toggle{
+    background: none;
+    color: white;
+}
+
+/* the list: sits above CV, the vertical line starts at the middle of CV */
+.cv-list{
+    position: absolute;
+    left: 0;
+    bottom: 50%;
+    margin: 0;
+    padding: 0 0 60px 0;            /* distance from CV up to the last entry */
+    list-style: none;
+    white-space: nowrap;
+    visibility: hidden;             /* closed: gone (and not clickable) */
+    pointer-events: none;
+}
+.cv.open .cv-list{ visibility: visible; }
+/* the vertical line: from CV up to the middle of the first entry */
+.cv-list::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: calc(100% - 10px);
+    background: white;
+    transform-origin: bottom;
+}
+/* the short line from the vertical line to CV */
+.cv-list::after{
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 12px;
+    height: 1px;
+    background: white;
+    transform-origin: left;
+}
+.cv-list li{
+    position: relative;
+    padding-left: 28px;
+    line-height: 20px;
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    pointer-events: auto;
+}
+.cv-list li::before{
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 22px;
+    height: 1px;
+    background: white;
+    transform-origin: left;
+}
+/* only the headings get a line from the vertical line - the entries below them don't */
+.cv-list li:not(.cv-head)::before{ content: none; }
+/* a heading (EDUCATION, SKILLS ...): an empty row above it, no year */
+.cv-list li.cv-head{ margin-top: 20px; }
+.cv-list li.cv-head:first-child{ margin-top: 0; }
+.cv-list .cv-year{
+    display: inline-block;
+    min-width: 80px;                /* the texts line up next to the years */
+}
+.cv-list .cv-text{ display: inline-block; }
+
+/* OPENING */
+.cv.open .cv-list::after { animation: grow-x 0.15s steps(2) both; }
+.cv.open .cv-list::before{ animation: grow-y 0.5s steps(6) 0.1s both; }
+.cv.open .cv-list li::before{ animation: grow-x 0.2s steps(3) var(--delay) both; }
+.cv.open .cv-list li > span{ animation: name-flicker-in 0.3s steps(1) calc(var(--delay) + 0.1s) both; }
+/* CLOSING (from the top down, then the line pulls back into CV) */
+.cv.open.closing .cv-list li > span{ animation: name-flicker-out 0.2s steps(1) var(--close-delay) both; }
+.cv.open.closing .cv-list li::before{ animation: shrink-x 0.15s steps(3) calc(var(--close-delay) + 0.1s) both; }
+.cv.open.closing .cv-list::before{ animation: shrink-y 0.3s steps(5) 0.25s both; }
+.cv.open.closing .cv-list::after { animation: shrink-x 0.1s steps(2) 0.55s both; }
+
+/* LEAVING (js/nav.js): CV glitches away like INSTAGRAM */
+html.leaving .cv-toggle,
+html.leaving .cv-toggle:hover{
     background: none;
     color: white;
     animation: title-glitch-out 0.4s steps(1) both;
