@@ -199,8 +199,8 @@
     // PHONE (screen STRAIGHT_AT or narrower): one straight line of boxes down the left side.
     // The big preview stands at the very BOTTOM of it, as wide as the screen (PHONE_GAP on both sides).
     // A thumbnail first goes all the way down there, behind the picture that leaves. Only then it scales up,
-    // from its BOTTOM-LEFT corner: upwards and to the right. And - like on a big screen - a picture
-    // keeps GROWING while it leaves, over the bottom edge.
+    // from its BOTTOM-LEFT corner: upwards and to the right. When it leaves, it SHRINKS back to
+    // thumbnail size into its bottom-left corner, and slides out over the bottom edge.
     // Every left edge stays on the same line, always - also the very tall pictures (limited by the height).
     // (Cells: on a phone the screen is PHONE_COLUMNS wide.)
     const PHONE_GAP = 10;        // px left of the line / left and right of the big picture
@@ -208,7 +208,7 @@
     const PHONE_BOTTOM = 2.2;    // rows kept free below the big picture (SOUND / MUTE and EN / DE sit there)
     const PHONE_FLAT = 1.8;      // there are enough boxes to fill the screen above a picture this wide (width / height)
     const PHONE_SCALE_FROM = 0.5; // when it starts to scale: 0.5 = the first half is for going down, the second for scaling (higher = later)
-    const PHONE_GROW = 1.6;      // how much bigger a picture gets while it leaves (1 = it doesn't grow)
+    const PHONE_OUT = 3;         // rows below the screen where the leaving (small again) picture is gone
     let phonePreview = null;     // the big preview's spot (phone only)
 
     // (not called "top"/"left": the browser already uses those names)
@@ -268,9 +268,8 @@
       AHEAD = 1;   // the preview is the second-last spot
     }
 
-    const PHONE_OUT = 8;   // rows below the screen where a picture is gone (the phone's own toolbar is see-through)
     // PHONE: boxes come in from above, go down the left, scale up from their bottom-left corner at the
-    // bottom, and leave over the bottom edge while they keep growing
+    // bottom, and leave over the bottom edge while they shrink back to thumbnails
     function buildPhonePath() {
       const rows = innerHeight / CELL;                              // how many cells fit in the height
       const left = PHONE_GAP / CELL;
@@ -284,7 +283,7 @@
       for (let i = 0; i < count; i++) spots.push({ col: left, row: 0, w: 1, h: 1 });   // (their rows: phoneGoal)
       phonePreview = { col: left, row: bottom - previewH, w: previewW, h: previewH };  // the big preview (no "centre": its left edge stays on the line)
       const at = spots.push(phonePreview) - 1;
-      spots.push({ col: left, row: rows + PHONE_OUT, w: previewW * PHONE_GROW, h: previewH * PHONE_GROW, fromTop: true });   // end: off the bottom edge, bigger
+      spots.push({ col: left, row: rows + PHONE_OUT, w: 1, h: 1, fromTop: true });   // end: off the bottom edge, thumbnail size again
 
       L_HEIGHT = count * L_GAP;
       WIGGLE_SPOTS = 1;
@@ -302,7 +301,9 @@
       const scale = smooth((t - PHONE_SCALE_FROM) / (1 - PHONE_SCALE_FROM));   // 2nd half: it scales up
       const a = Math.floor(current + AHEAD);
       const big = (f) => sizeIn(phonePreview, aspectOf(f)).h;
-      const leaving = mix(bottom - big(a), rows + PHONE_OUT, leave); // top edge of the picture that leaves
+      // the picture that leaves: shrinks into its bottom-left corner while its bottom edge goes down
+      const small = sizeIn(spots[spots.length - 1], aspectOf(a)).h;
+      const leaving = mix(bottom, rows + PHONE_OUT + small, leave) - mix(big(a), small, leave); // its top edge
       const next = spots[Math.min(from + 1, spots.length - 1)];
       if (from > at) return { ...toPixels(spots[from], next, 0, aspect), y: (rows + PHONE_OUT) * CELL };
       if (from === at) return { ...toPixels(spots[from], next, leave, aspect), y: leaving * CELL };

@@ -35,6 +35,10 @@ const DOLL = {
   STRIDE: 230,        // how far the body gets with two steps (units; bigger = longer steps)
   STEP_LIFT: 45,      // how high the feet are lifted (units)
   ARM_SWING: 0.5,     // how much the arms swing along (0 = not at all)
+  // ARMS AND HEAD: while it stands still it does something now and then (see GESTURES in the code below)
+  GESTURES: true,     // false = it only stands and walks
+  GESTURE_WAIT: [1.5, 4], // seconds between two of them (shortest, longest)
+  HEAD_MOVE: 14,      // how much the head moves by itself all the time (units, 0 = still)
 };
 
 (() => {
@@ -215,7 +219,7 @@ const DOLL = {
   const ease = (t) => t * t * (3 - 2 * t);
   const between = (a, b, t) => a + (b - a) * t;
 
-  function letGo() { stand.on = false; stand.up = false; stand.wait = 0; stand.power = 0; walk.to = null; walk.w = 0; walk.idle = pause(); }
+  function letGo() { gesture.name = null; stand.on = false; stand.up = false; stand.wait = 0; stand.power = 0; walk.to = null; walk.w = 0; walk.idle = pause(); }
 
   // ---------- WALKING ----------
   // The body (stand.x) moves along; the feet take turns: one stays on the floor while the other
@@ -227,7 +231,7 @@ const DOLL = {
     if (walk.to === null) {
       walk.w = Math.max(0, walk.w - DT * 3);                  // the last step settles
       walk.idle -= DT;
-      if (walk.idle > 0 || stand.power < 0.95) return;
+      if (walk.idle > 0 || stand.power < 0.95 || gesture.name) return;
       walk.idle = pause();
       const lo = 250, hi = W - 250;
       if (hi - lo < DOLL.WALK_MIN) return;                    // no room to walk
@@ -245,6 +249,48 @@ const DOLL = {
     walk.phase = (walk.phase + move / (DOLL.STRIDE * Math.max(0.25, walk.w))) % 1;
     if (Math.abs(left) - move < 2) walk.to = null;
   }
+  // ---------- ARMS AND HEAD ----------
+  // GESTURES: where the elbows, hands and head go (in the photo's units, like POINTS above;
+  // L = the arm on the left of the screen). t = 0 to 1 through the gesture, for movement within it.
+  // time = how many seconds it lasts. Add your own: a name, a time and the points it moves.
+  const GESTURES = {
+    wave: { time: 2.6, pose: (t) => ({                     // waves with the right hand
+      elbowR: [590, 430], handR: [640 + Math.sin(t * 30) * 45, 290], head: [418, 322] }) },
+    stretch: { time: 2.4, pose: () => ({                   // both arms up
+      elbowL: [300, 300], handL: [340, 165], elbowR: [505, 300], handR: [465, 165], head: [403, 315] }) },
+    shrug: { time: 1.6, pose: () => ({                     // "no idea"
+      elbowL: [255, 585], handL: [175, 520], elbowR: [555, 585], handR: [635, 520], head: [385, 326] }) },
+    scratch: { time: 2.2, pose: (t) => ({                  // scratches its head
+      elbowR: [600, 360], handR: [470 + Math.sin(t * 40) * 8, 270], head: [392, 324] }) },
+    hips: { time: 3, pose: () => ({                        // hands on the hips
+      elbowL: [235, 555], handL: [345, 640], elbowR: [575, 555], handR: [460, 640] }) },
+    look: { time: 2.8, pose: (t) => ({                     // looks around: head left, then right
+      head: [403 + Math.sin(t * Math.PI * 2) * 40, 324] }) },
+  };
+  const gesture = { name: null, t: 0, next: 2 };
+  function gestures() {
+    if (calm || !DOLL.GESTURES) return;
+    if (gesture.name) {
+      gesture.t += DT / GESTURES[gesture.name].time;
+      if (gesture.t >= 1) { gesture.name = null; gesture.next = DOLL.GESTURE_WAIT[0] + Math.random() * (DOLL.GESTURE_WAIT[1] - DOLL.GESTURE_WAIT[0]); }
+      return;
+    }
+    if (walk.to !== null || walk.w > 0.05 || stand.power < 0.95) return;   // not while walking
+    gesture.next -= DT;
+    if (gesture.next > 0) return;
+    const names = Object.keys(GESTURES);
+    gesture.name = names[(Math.random() * names.length) | 0];
+    gesture.t = 0;
+  }
+  // where a point goes because of the gesture (null = not part of it), and how much (fades in and out)
+  function gestureOf(name) {
+    if (!gesture.name) return null;
+    const to = GESTURES[gesture.name].pose(gesture.t)[name];
+    if (!to) return null;
+    const t = gesture.t, share = ease(Math.min(1, t / 0.2, (1 - t) / 0.2));
+    return { x: to[0], y: to[1], share };
+  }
+
   // where a foot is in its step: forward / back from where it stands (units) and how high it's lifted
   function gait(side) {
     const w = walk.w;
@@ -264,6 +310,7 @@ const DOLL = {
       if (Math.atan2(Math.abs(p.neck.x - hips.x), hips.y - p.neck.y) > 1.1 || !feetDown(80)) return letGo();
       stand.power = Math.min(1, stand.power + DT * 2.5);
       walking();
+      gestures();
       return;
     }
     if (!stand.on) {
@@ -329,6 +376,15 @@ const DOLL = {
       // hands push off the floor
       const side = x < feetX ? -1 : 1;
       return { x: stand.x + stand.side * 150 + side * 60, y: floor - between(0, 160, up * 2) };
+    }
+    // ARMS AND HEAD: the gesture (if there is one), and the head always moves a little by itself
+    if (up >= 1) {
+      const g = gestureOf(name);
+      if (g) { dx = between(dx, g.x - feetX, g.share); dy = between(dy, g.y - hipY, g.share); }
+      if (name === 'head' && !calm) {
+        dx += (Math.sin(time * 0.6) + 0.4 * Math.sin(time * 1.9 + 2)) * DOLL.HEAD_MOVE + walk.dir * 18 * walk.w;
+        dy += Math.sin(time * 0.9 + 1) * DOLL.HEAD_MOVE * 0.2;
+      }
     }
     // walking: the arms swing against the legs (left arm with the right leg), the body bobs a little
     const arm = name.startsWith('hand') ? 1 : name.startsWith('elbow') ? 0.45 : 0;
