@@ -15,6 +15,7 @@
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar -->
     <script src="js/project-nav.js?v=6" defer></script> <!-- previous / next project -->
     <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
+    <script src="js/coming-soon.js" defer></script> <!-- no text yet: glitch + COMING SOON -->
 </head>
 <body>
 
@@ -57,12 +58,13 @@
        lang="en" = English, lang="de" = German (shown when DE is chosen top right) -->
   <div class="project-text">
     <!-- CAPTION: one short sentence about the project -->
-    <p class="project-caption" lang="en">Caption: one short sentence about the project.</p>
-    <p class="project-caption" lang="de">Bildunterschrift: ein kurzer Satz zum Projekt.</p>
+    <!-- NO TEXT YET: both glitch and form COMING SOON / DEMNÄCHST (js/coming-soon.js).
+         When the text is there, put back one <p lang="en"> and one <p lang="de"> each, like on the other project pages,
+         and remove the coming-soon script at the top. -->
+    <p class="project-caption" data-coming-soon="word"></p>
 
     <div class="project-body">
-      <p lang="en">Short text about the project. Paste your text here.</p>
-      <p lang="de">Kurzer Text zum Projekt. Füge deinen Text hier ein.</p>
+      <p data-coming-soon="text"></p>
     </div>
   </div>
 

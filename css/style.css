@@ -1705,6 +1705,18 @@ html.leaving .bottom-links a:hover{
 .cv.open.closing .cv-list::before{ animation: shrink-y 0.3s steps(5) 0.25s both; }
 .cv.open.closing .cv-list::after { animation: shrink-x 0.1s steps(2) 0.55s both; }
 
+/* CV open: the page gets exposed (js/nav.js "BRIGHT"), but the ragdoll stays as it is */
+body.brightened.cv-open .doll{
+    filter: none;
+}
+/* slim screens: the CV lies right over the about text - expose the text much more, only a trace is left */
+@media (max-width: 600px){
+    body.brightened.cv-open .project-text{
+        filter: contrast(calc(1 - 0.7 * var(--exposure, 0)))
+                brightness(calc(1 + 1.6 * var(--exposure, 0)));
+    }
+}
+
 /* LEAVING (js/nav.js): CV glitches away like INSTAGRAM */
 html.leaving .cv-toggle,
 html.leaving .cv-toggle:hover{

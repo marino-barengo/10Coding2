@@ -6,10 +6,10 @@
     <title>ABOUT</title>
     <link rel="icon" href="favicon-3.svg" type="image/svg+xml">
     <script src="js/favicon.js?v=3" data-squares="3"></script> <!-- tab icon, glitches now and then -->
-    <link rel="stylesheet" href="css/style.css?v=28">
+    <link rel="stylesheet" href="css/style.css?v=30">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
     <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown + SOUND / MUTE -->
-    <script src="js/nav.js?v=6" defer></script>
+    <script src="js/nav.js?v=7" defer></script>
     <script src="js/cursor.js?v=2" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/project-nav.js?v=7" defer></script> <!-- previous / next page -->
@@ -121,12 +121,19 @@
           cv.classList.add('open');
           toggle.setAttribute('aria-expanded', 'true');
           if (window.glitchSound) glitchSound.open();
+          // EXPOSE the rest of the page (the text gets overexposed, like with PROJECTS), but not the ragdoll.
+          // A moment later, so a closing PROJECTS dropdown can't undo it.
+          document.body.classList.add('cv-open');
+          setTimeout(() => window.pageExpose && pageExpose.in(), 0);
         }
         function close() {
           if (!cv.classList.contains('open') || cv.classList.contains('closing')) return;
           cv.classList.add('closing');
           toggle.setAttribute('aria-expanded', 'false');
           if (window.glitchSound) glitchSound.close();
+          document.body.classList.remove('cv-open');
+          // back to normal - unless PROJECTS was just opened (it keeps the page exposed itself)
+          if (window.pageExpose && !document.querySelector('.dropdown[open]')) pageExpose.out();
           timer = setTimeout(() => cv.classList.remove('open', 'closing'), CLOSE_TIME);
         }
         toggle.addEventListener('click', () => {

@@ -216,6 +216,8 @@ const dissolve = (() => {
     },
   };
 })();
+// other parts of a page can use the same effect (e.g. CV on ABOUT): pageExpose.in() / .out()
+window.pageExpose = dissolve;
 
 // ---------- PAGE SLIDE (HOME <-> ABOUT) - part 2 ----------
 // Clicking HOME / ABOUT: the old page flickers out, the new one flickers in.
