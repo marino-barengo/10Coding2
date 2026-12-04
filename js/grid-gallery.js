@@ -462,6 +462,7 @@ const THUMBS = {
   function unpin(quiet) {
     if (!quiet) sound('imageClose');
     closing = pinned;
+    if (pinned) pinned.el.classList.remove('pinned');
     pinned = null;
     document.body.classList.remove('picture-pinned');
     hovered = null;
@@ -490,6 +491,7 @@ const THUMBS = {
     sound('image');
     it.pin = pinRect(it, document.documentElement.clientWidth, innerHeight);   // where you've scrolled to
     pinned = it;
+    it.el.classList.add('pinned');   // with a data-link it flickers on hover (style.css): click again opens the project
     document.body.classList.add('picture-pinned');   // switches PREVIOUS / NEXT off (js/project-nav.js)
     newPlaces = null;
   });

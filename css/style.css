@@ -491,8 +491,17 @@ line-height: 15px;              /* text height 15px + padding 2px above and belo
     pointer-events: auto;
     animation: thumb-in 0.3s steps(1) both;
 }
+/* the CLICKED picture flickers while the mouse is on it, like a link - only if it leads to a project page
+   (data-link: click again = opens the project). Pictures without data-link stay still.
+   thumb-in stays first in the list, so it doesn't play again */
+@media (hover: hover){
+    .thumbs-page .grid-gallery > .shown.pinned[data-link]:hover{
+        animation: thumb-in 0.3s steps(1) both, flicker 0.2s steps(1) infinite;
+    }
+}
 @media (prefers-reduced-motion: reduce){
-    .thumbs-page .grid-gallery > .shown{ animation: none; }
+    .thumbs-page .grid-gallery > .shown,
+    .thumbs-page .grid-gallery > .shown.pinned[data-link]:hover{ animation: none; }
 }
 
 /* ---------- FILTERS (?#@!+/ page, bottom) ---------- */

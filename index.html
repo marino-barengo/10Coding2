@@ -6,7 +6,7 @@
   <title>cxymwo</title>
   <link rel="icon" href="favicon-3.svg" type="image/svg+xml">
   <script src="js/favicon.js?v=3" data-squares="3"></script> <!-- tab icon, glitches now and then -->
-  <link rel="stylesheet" href="css/style.css?v=22">
+  <link rel="stylesheet" href="css/style.css?v=24">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
   <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js?v=6" defer></script>
@@ -170,6 +170,7 @@
 
     // SCROLLBAR LIMITS (a fast drag otherwise freezes boxes / skips frames)
     const MAX_STEP = 0.5;    // top speed of the gallery: frames per screen refresh (lower = fewer skipped frames)
+    const PHONE_MAX_STEP = 0.05; // ... on a phone (the big picture fills the screen, so it must change calmly; 0.05 = 3 pictures per second)
     const LOOSE_MIN = 0.2;   // boxes never slow down below this share of their normal speed (higher = fewer frozen/hidden boxes)
     // 1. THE PATH: every spot a box can sit in, measured in grid cells.
     //    It's an L: down the left side, then along the bottom, then into the big preview,
@@ -727,7 +728,14 @@
     // SPEED LIMIT: the finger can never get more than TOUCH_LIMIT frames ahead of where the gallery is,
     // so even a hard swipe stays slow (1.5 = about 5 pictures per second, lower = slower)
     const TOUCH_LIMIT = 1.5;
-    const touchLimit = (v) => limit(Math.max(current - TOUCH_LIMIT, Math.min(current + TOUCH_LIMIT, v)));
+    const PHONE_TOUCH_LIMIT = 1;   // ... on a phone
+    // PHONE: how far the finger moves for one picture (px). Higher = calmer - the big picture
+    // fills the whole width, so a small drag must not swap it already.
+    const PHONE_TOUCH_STEP = 140;
+    const touchLimit = (v) => {
+      const most = isPhone() ? PHONE_TOUCH_LIMIT : TOUCH_LIMIT;
+      return limit(Math.max(current - most, Math.min(current + most, v)));
+    };
     let touch = null;
     addEventListener('touchstart', (e) => {
       if (e.touches.length !== 1 || e.target.closest('.nav, .lang-toggle, .sound-toggle, .scrollbar')) return;
@@ -739,7 +747,7 @@
       if (!touch) return;
       const y = e.touches[0].clientY, now = performance.now();
       // one box further for every L_GAP cells the finger moves (down = forwards, like the boxes)
-      target = touchLimit(target + (y - touch.lastY) / (L_GAP * CELL));
+      target = touchLimit(target + (y - touch.lastY) / (isPhone() ? PHONE_TOUCH_STEP : L_GAP * CELL));
       touch.speed = (y - touch.lastY) / Math.max(1, now - touch.lastTime);   // px per ms
       touch.lastY = y;
       touch.lastTime = now;
@@ -816,7 +824,8 @@
     function animate() {
       // Glide towards target, but never faster than MAX_STEP per screen refresh
       const step = (target - current) * GLIDE;
-      current += Math.max(-MAX_STEP, Math.min(MAX_STEP, step));
+      const maxStep = isPhone() ? PHONE_MAX_STEP : MAX_STEP;
+      current += Math.max(-maxStep, Math.min(maxStep, step));
 
       // How fast are we scrolling? (how far "current" still has to go)
       // Only above FAST does "loose" drop below 1: the boxes then react slower,
