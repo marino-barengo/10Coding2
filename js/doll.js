@@ -27,6 +27,14 @@ const DOLL = {
   STRENGTH: 0.012,    // how strong its muscles are (lower = wobblier, too low = it can't get up)
   SWAY: 5,            // how much it sways while standing (units, 0 = stands still)
   PULL: 0.35,         // how tightly the grabbed part follows the pointer (0 to 1)
+  // WALKING: once it stands, now and then it walks somewhere else, waits, walks again
+  WALK: true,         // false = it just stands there
+  WALK_WAIT: [2, 6],  // seconds it stands still between two walks (shortest, longest)
+  WALK_SPEED: 150,    // how fast it walks (units per second, the body is 865 units tall)
+  WALK_MIN: 180,      // it walks at least this far (units) - otherwise it stays
+  STRIDE: 230,        // how far the body gets with two steps (units; bigger = longer steps)
+  STEP_LIFT: 45,      // how high the feet are lifted (units)
+  ARM_SWING: 0.5,     // how much the arms swing along (0 = not at all)
 };
 
 (() => {
@@ -207,7 +215,45 @@ const DOLL = {
   const ease = (t) => t * t * (3 - 2 * t);
   const between = (a, b, t) => a + (b - a) * t;
 
-  function letGo() { stand.on = false; stand.up = false; stand.wait = 0; stand.power = 0; }
+  function letGo() { stand.on = false; stand.up = false; stand.wait = 0; stand.power = 0; walk.to = null; walk.w = 0; walk.idle = pause(); }
+
+  // ---------- WALKING ----------
+  // The body (stand.x) moves along; the feet take turns: one stays on the floor while the other
+  // is lifted and swings forward. The arms swing the other way, the body leans in a little.
+  const pause = () => DOLL.WALK_WAIT[0] + Math.random() * (DOLL.WALK_WAIT[1] - DOLL.WALK_WAIT[0]);
+  const walk = { to: null, idle: pause(), dir: 1, phase: 0, w: 0 };   // w = how much it's walking (0 to 1)
+  function walking() {
+    if (calm || !DOLL.WALK) return;
+    if (walk.to === null) {
+      walk.w = Math.max(0, walk.w - DT * 3);                  // the last step settles
+      walk.idle -= DT;
+      if (walk.idle > 0 || stand.power < 0.95) return;
+      walk.idle = pause();
+      const lo = 250, hi = W - 250;
+      if (hi - lo < DOLL.WALK_MIN) return;                    // no room to walk
+      let to;
+      do to = lo + Math.random() * (hi - lo); while (Math.abs(to - stand.x) < DOLL.WALK_MIN);
+      walk.to = to;
+      walk.dir = Math.sign(to - stand.x);
+      return;
+    }
+    const left = walk.to - stand.x;
+    const goal = Math.max(0.25, Math.min(1, Math.abs(left) / 150));   // slows down before it arrives
+    walk.w += Math.max(-DT * 3, Math.min(DT * 1.5, goal - walk.w));   // gets going / slows down gently
+    const move = Math.min(Math.abs(left), DOLL.WALK_SPEED * walk.w * DT);
+    stand.x += move * walk.dir;
+    walk.phase = (walk.phase + move / (DOLL.STRIDE * Math.max(0.25, walk.w))) % 1;
+    if (Math.abs(left) - move < 2) walk.to = null;
+  }
+  // where a foot is in its step: forward / back from where it stands (units) and how high it's lifted
+  function gait(side) {
+    const w = walk.w;
+    if (!w) return { dx: 0, lift: 0 };
+    const s = (walk.phase + (side === 'L' ? 0 : 0.5)) % 1, S = DOLL.STRIDE * w;
+    if (s < 0.5) return { dx: walk.dir * S * (0.25 - s), lift: 0 };     // on the floor: stays put while the body moves on
+    const u = (s - 0.5) * 2;                                            // in the air: swings forward
+    return { dx: walk.dir * S * (-0.25 + 0.5 * ease(u)), lift: Math.sin(Math.PI * u) * DOLL.STEP_LIFT * w };
+  }
 
   function tryToStand() {
     if (grab || !DOLL.STAND)   // held: all muscles let go
@@ -217,6 +263,7 @@ const DOLL = {
       const hips = pointOf('hips');
       if (Math.atan2(Math.abs(p.neck.x - hips.x), hips.y - p.neck.y) > 1.1 || !feetDown(80)) return letGo();
       stand.power = Math.min(1, stand.power + DT * 2.5);
+      walking();
       return;
     }
     if (!stand.on) {
@@ -259,27 +306,37 @@ const DOLL = {
     const floor = H - POINTS.footL[2];
     const time = performance.now() / 1000;
     const sway = calm ? 0 : DOLL.SWAY * Math.min(1, Math.max(0, stand.t - 0.8));
-    const swing = (Math.sin(time * 1.3) + 0.5 * Math.sin(time * 2.9 + 1)) * sway;
+    const swing = (Math.sin(time * 1.3) + 0.5 * Math.sin(time * 2.9 + 1)) * sway * (1 - walk.w);
+    const side = name.endsWith('L') ? 'L' : 'R';
+    const step = gait(side);
     if (name.startsWith('foot')) {
-      return { x: stand.x + (x - feetX) * between(1.5, 1, up), y: floor };
+      return { x: stand.x + (x - feetX) * between(1.5, 1, up) + step.dx, y: floor - step.lift };
     }
     // legs: the hips go down and the knees out in the crouch
     const hipHeight = (footY - hipY) * between(0.5, 1, up);
     if (name.startsWith('knee')) {
       const out = (x < feetX ? -1 : 1) * between(75, 0, up);
-      return { x: stand.x + (x - feetX) + out, y: floor - (footY - y) * between(0.75, 1, up) };
+      // walking: the knee goes along with its foot, and forward + up while the foot is lifted
+      return {
+        x: stand.x + (x - feetX) + out + step.dx * 0.55 + walk.dir * step.lift * 0.6,
+        y: floor - (footY - y) * between(0.75, 1, up) - step.lift * 0.7,
+      };
     }
     // the upper body leans over to the side it was lying on, then straightens up
-    const lean = stand.side * between(0.55, 0, up) + swing * 0.004;
+    const lean = stand.side * between(0.55, 0, up) + swing * 0.004 + walk.dir * 0.05 * walk.w;
     let dx = x - feetX, dy = y - hipY;
     if (name.startsWith('hand') && up < 0.5) {
       // hands push off the floor
       const side = x < feetX ? -1 : 1;
       return { x: stand.x + stand.side * 150 + side * 60, y: floor - between(0, 160, up * 2) };
     }
+    // walking: the arms swing against the legs (left arm with the right leg), the body bobs a little
+    const arm = name.startsWith('hand') ? 1 : name.startsWith('elbow') ? 0.45 : 0;
+    const armSwing = arm ? gait(side === 'L' ? 'R' : 'L').dx * DOLL.ARM_SWING * arm : 0;
+    const bob = walk.w * 6 * Math.cos(walk.phase * 4 * Math.PI);
     return {
-      x: stand.x + swing * 0.6 + dx * Math.cos(lean) - dy * Math.sin(lean),
-      y: floor - hipHeight + dx * Math.sin(lean) + dy * Math.cos(lean),
+      x: stand.x + swing * 0.6 + dx * Math.cos(lean) - dy * Math.sin(lean) + armSwing,
+      y: floor - hipHeight + dx * Math.sin(lean) + dy * Math.cos(lean) + bob - Math.abs(armSwing) * 0.2,
     };
   }
 

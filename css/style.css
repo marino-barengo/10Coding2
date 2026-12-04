@@ -1473,6 +1473,70 @@ html[data-lang="de"] body [lang="en"]{
     animation: flicker 0.2s steps(1) infinite;
 }
 
+/* ---------- BOTTOM LINKS (about page: INSTAGRAM) ---------- */
+/* centred at the bottom, the same look and distances as the nav (15px from the edge, 13px caps).
+   Hover: flicker. Click: black box + glitch for a moment (script in about.html), then the link opens. */
+.bottom-links{
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 15px;
+    z-index: 10;                    /* above the ragdoll */
+    mix-blend-mode: difference;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;           /* the empty part doesn't block anything */
+}
+/* the line above the link ("FIND ME ON", typed in by the script in about.html) */
+.bottom-links{
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+.find-me{
+    color: white;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;
+    min-height: 15px;               /* keeps its place while it's still empty */
+    white-space: nowrap;
+}
+/* while typing: a blinking block after the letters */
+.find-me.typing::after{
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 11px;
+    margin-left: 2px;
+    background: white;
+    animation: flicker 0.5s steps(1) infinite;
+}
+.bottom-links a{
+    pointer-events: auto;
+    color: white;                   /* white + difference = black on the white page */
+    text-decoration: none;
+    font-family: Helvetica, sans-serif;
+    font-size: 13px;
+    line-height: 15px;
+    padding: 2px 4px;               /* box 19px tall, like the nav */
+    margin: 0 var(--nav-gap);
+    white-space: nowrap;
+}
+.bottom-links a:focus-visible{
+    outline: 1px solid white;
+}
+@media (hover: hover){
+    .bottom-links a:not(.hit):hover{
+        animation: flicker 0.2s steps(1) infinite;
+    }
+}
+.bottom-links a.hit{
+    background: white;
+    color: black;
+    animation: title-glitch-in 0.4s steps(1) both;
+}
+
 /* ---------- TYPE TESTER (nokia3410.html) ---------- */
 /* Your own typeface. font-display: swap = show text right away, switch to BLURINO once loaded */
 @font-face{

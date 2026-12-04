@@ -253,6 +253,7 @@ window.glitchSound = (() => {
     ['.nav > a:not(.active)',            'nav'],      // HOME / ABOUT (not the page you're on)
     ['.lang-toggle button:not(.active)', 'language'], // EN / DE
     ['.box',                             'image'],    // the pictures on home
+    ['.bottom-links a',                  'nav'],      // INSTAGRAM (about page)
   ];
   document.addEventListener('click', (e) => {
     const match = BUTTON_SOUNDS.find(([selector]) => e.target.closest(selector));

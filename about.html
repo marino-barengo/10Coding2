@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ABOUT</title>
-    <link rel="stylesheet" href="css/style.css?v=15">
+    <link rel="stylesheet" href="css/style.css?v=17">
     <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
-    <script src="js/glitch-sound.js?v=4" defer></script> <!-- glitch noise of the dropdown + SOUND / MUTE -->
+    <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown + SOUND / MUTE -->
     <script src="js/nav.js?v=5" defer></script>
     <script src="js/cursor.js?v=2" defer></script> <!-- black square cursor -->
     <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
     <script src="js/project-nav.js?v=5" defer></script> <!-- previous / next page -->
-    <script src="js/doll.js?v=8" defer></script> <!-- the ragdoll -->
+    <script src="js/doll.js?v=9" defer></script> <!-- the ragdoll -->
     <script src="js/scrollbar.js" defer></script> <!-- the drawn scrollbar (phones: the page scrolls) -->
     <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
 </head>
@@ -89,5 +89,81 @@
         </div>
     </div>
 
+    <!-- LINKS AT THE BOTTOM: centred, look and behave like the nav (css "BOTTOM LINKS").
+         target="_blank" = opens in a new tab, the portfolio stays open.
+         More links: add another <a> next to it. -->
+    <div class="bottom-links">
+        <!-- the line above the link: types itself in (script below). data-type-en / data-type-de = the two languages -->
+        <span class="find-me" data-type-en="FIND ME ON" data-type-de="FINDE MICH AUF"></span>
+        <a href="https://www.instagram.com/cxymwo?utm_source=ig_web_button_share_sheet&amp;avpt=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener">INSTAGRAM</a>
+    </div>
+    <script>
+      // click: the black box appears behind the word and it glitches (like the nav), then goes away again
+      document.querySelectorAll('.bottom-links a').forEach((a) => a.addEventListener('click', () => {
+        a.classList.remove('hit');
+        void a.offsetWidth;            // restart the animation
+        a.classList.add('hit');
+        setTimeout(() => a.classList.remove('hit'), 700);
+      }));
+
+      // "FIND ME ON" types itself in like a glitchy typewriter:
+      // every letter first flickers through a few signs, then the real letter stays.
+      // Afterwards, now and then a letter glitches for a moment.
+      (() => {
+        const TYPE_START = 700;     // ms after the page opens until it starts typing
+        const TYPE_SPEED = 70;      // ms per letter (higher = slower)
+        const TYPE_JITTER = 60;     // ms of randomness on top (makes it feel typed by hand)
+        const TYPE_SIGNS = 3;       // how many wrong signs flicker before each letter
+        const SIGNS = '?#@!+/%&*$<>[]';
+        const GLITCH_EVERY = [3000, 8000]; // ms between the small glitches afterwards (shortest, longest)
+        const el = document.querySelector('.find-me');
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const sign = () => SIGNS[(Math.random() * SIGNS.length) | 0];
+        let run = 0;                // a newer run (language change) stops the older one
+        const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+        async function type() {
+          const me = ++run;
+          const word = document.documentElement.dataset.lang === 'de' ? el.dataset.typeDe : el.dataset.typeEn;
+          el.setAttribute('aria-label', word);
+          if (calm) { el.textContent = word; return; }   // reduced motion: just there
+          el.classList.add('typing');
+          let done = '';
+          el.textContent = '';
+          for (const c of word) {
+            if (c !== ' ')
+              for (let i = 0; i < TYPE_SIGNS; i++) {
+                el.textContent = done + sign();
+                await wait(25 + Math.random() * 20);
+                if (me !== run) return;
+              }
+            done += c;
+            el.textContent = done;
+            await wait(TYPE_SPEED + Math.random() * TYPE_JITTER);
+            if (me !== run) return;
+          }
+          await wait(1200);         // the cursor blinks a little longer, then goes
+          if (me !== run) return;
+          el.classList.remove('typing');
+          // now and then: one or two letters glitch for a moment
+          while (me === run) {
+            await wait(GLITCH_EVERY[0] + Math.random() * (GLITCH_EVERY[1] - GLITCH_EVERY[0]));
+            if (me !== run) return;
+            const letters = [...word];
+            const at = [...Array(1 + (Math.random() < 0.4))].map(() => (Math.random() * letters.length) | 0);
+            for (let i = 0; i < 4; i++) {
+              at.forEach((j) => { if (letters[j] !== ' ') letters[j] = sign(); });
+              el.textContent = letters.join('');
+              await wait(50);
+              if (me !== run) return;
+            }
+            el.textContent = word;
+          }
+        }
+        setTimeout(type, calm ? 0 : TYPE_START);
+        // EN / DE: type it again in the other language
+        new MutationObserver(type).observe(document.documentElement, { attributes: true, attributeFilter: ['data-lang'] });
+      })();
+    </script>
 </body>
 </html>
