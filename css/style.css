@@ -840,6 +840,15 @@ html{
 .doll.dragging img{
     cursor: grabbing;
 }
+/* HOME: the doll inside a gallery frame - it can't be grabbed there, a click goes to the frame */
+.doll.framed{
+    z-index: auto;
+    transform-origin: 0 0;       /* scaled to the frame's size by the script */
+}
+.doll.framed img{
+    pointer-events: none;
+    cursor: inherit;
+}
 
 /* ---------- PROJECT TEXT (between the full-screen video and the gallery) ---------- */
 /* Same 6 columns as the gallery. A paragraph is never wider than 3 of the 6 columns

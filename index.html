@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>cxymwo</title>
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
   <script src="js/lang.js"></script> <!-- language toggle EN / DE -->
   <script src="js/glitch-sound.js?v=5" defer></script> <!-- glitch noise of the dropdown -->
   <script src="js/nav.js?v=5" defer></script>
   <script src="js/cursor.js?v=2" defer></script> <!-- black square cursor -->
   <script src="js/title-glitch.js" defer></script> <!-- nav title scrambles while it changes -->
   <script src="js/page-slide.js?v=4"></script> <!-- page slide between HOME and ABOUT -->
+  <script>window.DOLL_FRAME = true;</script> <!-- the ragdoll lives in a frame of the gallery here (see "RAGDOLL" in IMAGES) -->
+  <script src="js/doll.js?v=11"></script>
   <style>
     /* The page never scrolls - we only listen to the mouse wheel.
        (The boxes still sit on an invisible grid of --cell sized cells.) */
@@ -432,6 +434,9 @@
       71: { src: 'rightdata/cropped/experimentalsketch290x210mm03.2026.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2026' },
       80: { src: 'rightdata/cropped/experimentalsketch290x210mm6.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
       95: { src: 'rightdata/cropped/experimentalsketch290x210mm07.2025.webp', link: 'experimental.html', category: 'SKETCH', categoryDe: 'SKIZZE', format: '290 × 210 mm', year: '2025' },
+      // RAGDOLL: not a picture - the doll from ABOUT lives in this frame (js/doll.js), a click opens ABOUT.
+      // aspect = the frame's width / height (keep the same as FRAME_SHAPE in js/doll.js), background = its colour
+      97: { doll: true, src: 'rightdata/doll/head.webp', aspect: 0.8, background: '#ececec', link: 'about.html' },
     };
 
     // RANDOM ORDER: on every reload the pictures get new, random spots.
@@ -477,6 +482,7 @@
       'timelessdesign.html':       { name: 'TIMELESS DESIGN',         year: '2024', category: 'EDITORIAL' },
       'nokia3410.html':            { name: 'NOKIA 3410',              year: '2024', category: 'EXPERIMENTAL FONT', categoryDe: 'EXPERIMENTELLER FONT' },
       'experimental.html':         { name: '?#@!+/',                     year: '2023–2026', category: 'EXPERIMENT' },
+      'about.html':                { name: 'ABOUT', nameDe: 'ÜBER MICH', category: 'RAGDOLL' },
     };
 
     // CAPTION: small right-aligned lines just left of the big preview, hanging above the
@@ -569,7 +575,7 @@
       const format = image && (image.format || (info && info.format));
       const year = image && (image.year || (info && info.year));
       const text = image && !glitch
-        ? [own, category, info && info.name, format, year].filter(Boolean).join('\n')
+        ? [own, category, info && ((lang === 'de' && info.nameDe) || info.name), format, year].filter(Boolean).join('\n')
         : null;
       const resting = speed < 0.05; // the gallery (almost) stands still
 
@@ -617,6 +623,7 @@
     // and remember each image's own format (width / height)
     Object.values(IMAGES).forEach((image) => {
       const img = new Image();
+      if (image.doll) return;   // the ragdoll's frame has its own format (aspect in the list)
       img.onload = () => (image.aspect = img.naturalWidth / img.naturalHeight);
       img.src = image.src;
     });
@@ -644,6 +651,10 @@
       if (aspect > spot.w / spot.h) return { w: spot.w, h: spot.w / aspect };
       return { w: spot.h * aspect, h: spot.h };
     }
+
+    // the ragdoll (js/doll.js) - lives in the frame marked "doll" in IMAGES
+    const homeDoll = window.makeDoll && Object.values(IMAGES).some((i) => i.doll) ? makeDoll(true) : null;
+    const homeDollLayer = () => document.querySelector('.doll.framed');
 
     // 2. Create the colored boxes (these replace the photos).
     //    There are only COUNT boxes; they get reused for all TOTAL frames.
@@ -872,7 +883,14 @@
           const exists = frame >= 0 && frame < TOTAL;
           box.el.style.visibility = exists ? 'visible' : 'hidden';
           const image = IMAGES[frame];
-          if (image) {
+          // the ragdoll moves into the box that shows its frame (and out of a box that doesn't any more)
+          if (homeDoll) {
+            if (image && image.doll) homeDoll.attach(box.el);
+            else if (box.el.contains(homeDollLayer())) homeDoll.attach(null);
+          }
+          if (image && image.doll) {
+            box.el.style.background = image.background || '#ececec';
+          } else if (image) {
             // this frame has a picture: the box has its format, so it shows completely
             box.el.style.background = `url("${image.src}") center / cover no-repeat`;
           } else {

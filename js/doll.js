@@ -1,4 +1,6 @@
 // RAGDOLL (about page): grab any part, drag it, throw it.
+// HOME: the same doll lives inside one of the gallery's frames (window.DOLL_FRAME = true before this
+// file, see index.html). There it can't be grabbed - a click on the frame opens ABOUT.
 // The pictures are in rightdata/doll/ (small, cropped copies of the parts in rightdata/).
 // All numbers for the body are in "units": the original photo (4160 x 6240 px) divided by 5.
 //
@@ -35,13 +37,17 @@ const DOLL = {
   STRIDE: 230,        // how far the body gets with two steps (units; bigger = longer steps)
   STEP_LIFT: 45,      // how high the feet are lifted (units)
   ARM_SWING: 0.5,     // how much the arms swing along (0 = not at all)
+  // IN A FRAME (home)
+  FRAME_ROOM: 1.3,    // how tall the frame is, in body heights (1 = the doll fills it exactly)
+  FRAME_SHAPE: 0.8,   // the frame's width / height (keep the same as "aspect" of the doll in index.html)
+  FRAME_SHARP: 0.6,   // px per unit it's drawn at, before it's scaled to the frame (higher = sharper, slower)
   // ARMS AND HEAD: while it stands still it does something now and then (see GESTURES in the code below)
   GESTURES: true,     // false = it only stands and walks
   GESTURE_WAIT: [1.5, 4], // seconds between two of them (shortest, longest)
   HEAD_MOVE: 14,      // how much the head moves by itself all the time (units, 0 = still)
 };
 
-(() => {
+function makeDoll(framed = false) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const BODY = 865;   // height of the body in units
 
@@ -94,8 +100,8 @@ const DOLL = {
   ];
 
   const layer = document.createElement('div');
-  layer.className = 'doll';
-  document.body.appendChild(layer);
+  layer.className = framed ? 'doll framed' : 'doll';
+  if (!framed) document.body.appendChild(layer);
   const parts = PARTS.map((part) => {
     const el = document.createElement('img');
     el.src = `rightdata/doll/${part.file}.webp`;
@@ -122,6 +128,7 @@ const DOLL = {
   let scale = 1, W = 0, H = 0;   // px per unit | size of the room in units
   let placed = false, lastWidth = 0, height = 0;
   function room() {
+    if (framed) return frameRoom();
     const phone = innerWidth <= 600;
     const slim = innerWidth < DOLL.SLIM;
     // (phones: the address bar comes and goes while scrolling - the doll keeps its size)
@@ -161,13 +168,43 @@ const DOLL = {
     wake();
   }
 
+  // IN A FRAME: a room of its own, always the same size in units; the layer is scaled to fit the frame
+  let host = null;
+  function frameRoom() {
+    scale = DOLL.FRAME_SHARP;
+    H = BODY * DOLL.FRAME_ROOM;
+    W = H * DOLL.FRAME_SHAPE;
+    layer.style.width = W * scale + 'px';
+    layer.style.height = H * scale + 'px';
+    parts.forEach(({ el, box, a }) => {
+      el.style.width = box[2] * scale + 'px';
+      el.style.height = box[3] * scale + 'px';
+      el.style.transformOrigin = `${(a[0] - box[0]) * scale}px ${(a[1] - box[1]) * scale}px`;
+    });
+    if (!placed) {
+      // falls in from above the frame
+      placed = true;
+      const x = W / 2 - 404, y = -1150;
+      for (const name in p) {
+        p[name].x += x; p[name].y += y;
+        p[name].px = p[name].x + (Math.random() - 0.5) * 2; p[name].py = p[name].y;
+      }
+    }
+    fit();
+    wake();
+  }
+  function fit() {
+    if (host) layer.style.transform = `scale(${host.clientHeight / (H * scale)})`;
+  }
+  const watch = framed && new ResizeObserver(fit);
+
   // ---------- DRAGGING ----------
   let grab = null;   // { part, along, across, x, y }
   const toUnits = (e) => {
     const r = layer.getBoundingClientRect();
     return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   };
-  parts.forEach((part) => {
+  if (!framed) parts.forEach((part) => {
     part.el.addEventListener('pointerdown', (e) => {
       if (e.button || grab) return;
       e.preventDefault();
@@ -514,7 +551,7 @@ const DOLL = {
       }
     }
     // (no ceiling you can see: thrown up it comes back down)
-    if (q.y < H - innerHeight / scale - BODY * 1.5 && vy < 0 && last) q.py = q.y;
+    if (q.y < (framed ? 0 : H - innerHeight / scale) - BODY * 1.5 && vy < 0 && last) q.py = q.y;
   }
 
   // ---------- DRAW ----------
@@ -549,12 +586,30 @@ const DOLL = {
     draw();
     const busy = grab || (DOLL.STAND && !(stand.on && stand.t > 1.5 && (calm || !DOLL.SWAY)));
     quiet = moved < 0.3 && !busy ? quiet + 1 : 0;
-    if (quiet > 60) { running = false; return; }
+    if (quiet > 60 || (framed && !host)) { running = false; return; }   // (in a frame: also while it's not shown)
     requestAnimationFrame(frame);
   }
 
+  if (framed) {
+    room();
+    // put it into a frame (null = take it out)
+    return {
+      attach(el) {
+        if (el === host) return;
+        if (host) watch.unobserve(host);
+        host = el;
+        if (!el) return layer.remove();
+        el.appendChild(layer);
+        watch.observe(el);
+        fit();
+        wake();
+      },
+    };
+  }
   addEventListener('resize', room);
   if (document.readyState === 'complete') room();
   else addEventListener('load', room);
   // EN / DE changes the length of the text (and dispatches "resize", js/lang.js)
-})();
+}
+if (window.DOLL_FRAME) window.makeDoll = makeDoll;
+else makeDoll();
