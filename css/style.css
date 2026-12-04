@@ -750,6 +750,29 @@ html{
     aspect-ratio: auto;
 }
 
+/* first video with black bars LEFT and RIGHT in the video file itself (a 16:9 file with a
+   narrower picture inside, format --pic, e.g. 3:2 = 1.5):
+   <div class="image-1 crop-sides" style="--pic: 1.48"> - the video is made big enough that only
+   the picture covers the screen, the bars stick out at the sides and are cut off.
+   (--pic a bit smaller than the real format = a little safety margin against thin black edges) */
+.image-1.crop-sides{
+    position: relative;
+    overflow: hidden;
+}
+.image-1.crop-sides video{
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    /* wide enough that the PICTURE covers the screen width, and high enough for the screen height */
+    width: max(calc(100vw * 16 / 9 / var(--pic, 1.5)), calc(100vh * 16 / 9));
+    height: auto;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 16 / 9;
+    object-fit: fill;
+    transform: translate(-50%, -50%);
+}
+
 /* first image / video shown in a FRAME of a chosen format (e.g. the format of the book in it),
    as big as fits on the screen, centred. Inside the frame it can be rotated and zoomed:
    <div class="image-1 framed" style="--format: 1.39; --zoom: 1.32; --turn: 180deg">
@@ -1550,6 +1573,15 @@ html[data-lang="de"] body [lang="en"]{
     background: white;
     color: black;
     animation: title-glitch-in 0.4s steps(1) both;
+}
+/* LEAVING (js/nav.js): you clicked HOME / PROJECTS / PREVIOUS / NEXT - INSTAGRAM glitches away
+   (like the nav titles, the letters scramble too: js/title-glitch.js) before the page changes.
+   ":hover" too, so the hover flicker can't win. */
+html.leaving .bottom-links a,
+html.leaving .bottom-links a:hover{
+    background: none;
+    color: white;
+    animation: title-glitch-out 0.4s steps(1) both;
 }
 
 /* ---------- TYPE TESTER (nokia3410.html) ---------- */

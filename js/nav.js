@@ -226,6 +226,15 @@ const dissolve = (() => {
 
 const PAGE_FLICKER_TIME = 500; // ms - keep the same as the CSS (animation-duration in "PAGE SLIDE")
 
+// LEAVING: the moment a page change starts, <html> gets "leaving",
+// so things on the page can glitch away first (css "LEAVING", e.g. INSTAGRAM on ABOUT).
+function markLeaving() {
+  document.documentElement.classList.add('leaving');
+}
+addEventListener('pageshow', (e) => {
+  if (e.persisted) document.documentElement.classList.remove('leaving'); // back button: show it again
+});
+
 const pageSlide = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // everything on the page except the nav (and scripts / the hidden filter)
@@ -368,6 +377,7 @@ const navBox = (() => {
   // (also used by PREVIOUS / NEXT, js/project-nav.js: wait = at least this many ms before the page changes)
   function leave(link, wait = 0) {
       leaving = true;
+      markLeaving();
       // on a project page: turn the title back into INDEX first (see the dropdown code),
       // so the next page doesn't jump. It tells us how far the clicked title will move.
       const shift = api.beforeLeave ? api.beforeLeave(link) : 0;
@@ -535,6 +545,7 @@ if (dropdown) {
   const SWAP_TIME = 800; // ms - css ".swap-old / .swap-new" (0.5s + 0.3s delay)
   navBox.toProject = (link, wait = 0) => {
     busy = true;
+    markLeaving();
     navBox.setLeaving();
     summary.style.transition = 'none';
     summary.style.width = getComputedStyle(summary).width;
@@ -564,6 +575,7 @@ if (dropdown) {
       if (link.getAttribute('href') === '#') return; // this project has no page yet
 
       busy = true;
+      markLeaving();
 
       // 1. box on the chosen project
       link.parentElement.classList.add('selected');
